@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import RestTimer from '../components/RestTimer'
+import ImagemExercicio from '../components/ImagemExercicio'
 import type { Sessao } from '../types'
 import { useAuth } from '../auth/AuthProvider'
+import { useImagensExercicios } from '../hooks/useImagensExercicios'
 
 export default function Treino() {
   const navigate = useNavigate()
   const { fichaId } = useParams<{ fichaId: string }>()
   const { plan, adicionarSessao } = useAuth()
   const ficha = plan?.fichas.find((f) => f.id === fichaId)
+  const imagens = useImagensExercicios(ficha ? [ficha] : null)
 
   const [idx, setIdx] = useState(0)
   const [mostrarTimer, setMostrarTimer] = useState(false)
@@ -79,6 +82,12 @@ export default function Treino() {
 
       {/* Exercício atual — grande e legível */}
       <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <ImagemExercicio
+          urls={imagens[ex.nome.trim()]}
+          nome={ex.nome}
+          animar
+          className="mb-5 aspect-[3/2] w-full max-w-xs"
+        />
         <h1 className="text-3xl font-extrabold leading-tight">{ex.nome}</h1>
         <p className="mt-6 text-6xl font-black tabular-nums text-accent">
           {ex.series} <span className="text-3xl text-white">×</span>{' '}

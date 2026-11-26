@@ -1,4 +1,11 @@
-import type { AuthUser, Plano, PlanoArquivado, Sessao, User } from '../types'
+import type {
+  AuthUser,
+  ImagensExercicios,
+  Plano,
+  PlanoArquivado,
+  Sessao,
+  User,
+} from '../types'
 
 // Disparado quando uma chamada retorna 401 — o AuthProvider escuta e desloga.
 export const onNaoAutenticado = new EventTarget()
@@ -75,6 +82,13 @@ export const deleteSession = (id: string) =>
   })
 export const clearSessions = () =>
   req<{ ok: true }>('/api/sessions', { method: 'DELETE' })
+
+// Fotos dos exercícios (free-exercise-db), escolhidas pela Claude e cacheadas.
+export const getImagensExercicios = (nomes: string[]) =>
+  req<ImagensExercicios>('/api/imagens-exercicios', {
+    method: 'POST',
+    body: JSON.stringify({ nomes }),
+  })
 
 // Gera o plano via Claude (perfil é lido do servidor) e já persiste.
 export const gerarPlano = () => req<Plano>('/api/gerar-plano', { method: 'POST' })

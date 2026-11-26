@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { Ficha, Plano as PlanoType } from '../types'
+import type { Ficha, ImagensExercicios, Plano as PlanoType } from '../types'
 import { useAuth } from '../auth/AuthProvider'
+import ImagemExercicio from '../components/ImagemExercicio'
+import { useImagensExercicios } from '../hooks/useImagensExercicios'
 
 // ---- datas / validade ----
 function fmtData(d: Date) {
@@ -25,6 +27,7 @@ export default function Plano() {
   const { plan, gerarNovoPlano } = useAuth()
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
+  const imagens = useImagensExercicios(plan?.fichas)
 
   async function gerar() {
     setCarregando(true)
@@ -131,6 +134,7 @@ export default function Plano() {
           <FichaCard
             key={ficha.id}
             ficha={ficha}
+            imagens={imagens}
             onIniciar={() => navigate(`/treino/${ficha.id}`)}
           />
         ))}
@@ -146,7 +150,15 @@ export default function Plano() {
   )
 }
 
-function FichaCard({ ficha, onIniciar }: { ficha: Ficha; onIniciar: () => void }) {
+function FichaCard({
+  ficha,
+  imagens,
+  onIniciar,
+}: {
+  ficha: Ficha
+  imagens: ImagensExercicios
+  onIniciar: () => void
+}) {
   return (
     <section className="rounded-2xl bg-card p-5">
       <div className="mb-4 flex items-center gap-3">
@@ -161,14 +173,22 @@ function FichaCard({ ficha, onIniciar }: { ficha: Ficha; onIniciar: () => void }
 
       <ul className="mb-4 divide-y divide-white/5">
         {ficha.exercicios.map((ex, i) => (
-          <li key={i} className="py-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="font-medium">{ex.nome}</span>
-              <span className="shrink-0 text-sm text-accent">
-                {ex.series} × {ex.repeticoes}
-              </span>
+          <li key={i} className="flex items-center gap-3 py-3">
+            <ImagemExercicio
+              urls={imagens[ex.nome.trim()]}
+              nome={ex.nome}
+              placeholder
+              className="size-12 shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-medium">{ex.nome}</span>
+                <span className="shrink-0 text-sm text-accent">
+                  {ex.series} × {ex.repeticoes}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-muted">{ex.dica}</p>
             </div>
-            <p className="mt-0.5 text-xs text-muted">{ex.dica}</p>
           </li>
         ))}
       </ul>

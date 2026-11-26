@@ -42,6 +42,9 @@ export interface PlanoArquivado extends Plano {
   arquivadoEm: string // ISO date
 }
 
+// nome do exercício -> URLs das fotos (posição inicial/final) ou null se não há foto.
+export type ImagensExercicios = Record<string, string[] | null>
+
 export interface Sessao {
   id: string
   fichaId: 'A' | 'B' | 'C'

@@ -3,7 +3,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { Plano, User } from '../src/types'
 
-const MODEL = 'claude-sonnet-4-6'
+export const MODEL = 'claude-sonnet-4-6'
 
 const schema = {
   type: 'object',

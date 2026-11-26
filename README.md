@@ -11,11 +11,27 @@ sincronizam entre dispositivos.
 
 0. **Login / Cadastro** — email + senha.
 1. **Onboarding** — nome, idade, peso, altura, sexo, anamnese e meta.
-2. **Plano gerado** — 3 fichas (A, B, C) com 5–6 exercícios cada (séries, repetições e dica), criadas pela Claude.
-3. **Execução do treino** — exercício atual em destaque, navegação anterior/próximo, timer de intervalo (60s, com −15s/+15s, beep e vibração) e "Finalizar Treino".
+2. **Plano gerado** — 3 fichas (A, B, C) com 5–6 exercícios cada (séries, repetições, dica e foto), criadas pela Claude.
+3. **Execução do treino** — exercício atual em destaque com foto do movimento (alterna posição inicial/final), navegação anterior/próximo, timer de intervalo (60s, com −15s/+15s, beep e vibração) e "Finalizar Treino".
 4. **Histórico** — lista dos treinos concluídos (data, ficha, duração).
 
 Navegação inferior: **Plano · Histórico · Perfil**.
+
+## Fotos dos exercícios
+
+As fotos vêm do [free-exercise-db](https://github.com/yuhonas/free-exercise-db)
+(domínio público, ~870 exercícios com foto da posição inicial e final), servidas
+pelo CDN jsDelivr — nenhuma imagem é gerada por IA nem armazenada por nós.
+
+Como os nomes do plano são em português e variam ("Tríceps Polia Alta no Multi
+Cross (Corda)"), a Claude escolhe, uma única vez por nome, o exercício
+equivalente do catálogo (`api/_catalogo-exercicios.ts`, gerado a partir do
+`dist/exercises.json` do projeto). A escolha fica em cache na tabela
+`exercise_images` (nome normalizado → id), então nomes repetidos entre usuários
+e planos não custam nada. Quando não há equivalente, o exercício fica sem foto.
+
+Endpoint: `POST /api/imagens-exercicios` `{ nomes: string[] }` →
+`{ [nome]: string[] | null }`.
 
 ## Stack
 
@@ -91,7 +107,10 @@ api/
   _core.ts         # lógica da geração (servidor) — chamada à Claude
   _db.ts           # conexão Postgres (Neon)
   _auth.ts         # hash de senha, JWT, cookies de sessão
+  _imagens.ts      # casa nome do exercício com o free-exercise-db (via Claude)
+  _catalogo-exercicios.ts  # catálogo enxuto do free-exercise-db (gerado)
   gerar-plano.ts   # gera plano (exige sessão; lê perfil do banco; persiste)
+  imagens-exercicios.ts    # POST fotos dos exercícios (cache em exercise_images)
   profile.ts       # GET/PUT perfil
   plan.ts          # GET/PUT plano
   sessions.ts      # GET/POST histórico de treinos
@@ -102,7 +121,8 @@ scripts/
 src/
   lib/api.ts       # frontend: wrapper fetch dos endpoints
   auth/AuthProvider.tsx  # contexto: sessão + dados do usuário
-  components/      # BottomNav, RestTimer
+  components/      # BottomNav, RestTimer, ImagemExercicio
+  hooks/           # useImagensExercicios (busca + cache em memória das fotos)
   screens/         # Login, Onboarding, Plano, Treino, Historico, Perfil
   types.ts
   App.tsx          # rotas + proteção por sessão/perfil

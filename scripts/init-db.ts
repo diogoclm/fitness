@@ -41,6 +41,14 @@ const statements = [
    )`,
   `create index if not exists plans_history_user_idx
      on plans_history (user_id, arquivado_em desc)`,
+  // Cache nome do exercício (normalizado) -> id no free-exercise-db (fotos).
+  // exercicio_id nulo = já procurou e não há foto equivalente.
+  `create table if not exists exercise_images (
+     chave text primary key,
+     nome text not null,
+     exercicio_id text,
+     criado_em timestamptz not null default now()
+   )`,
   `create table if not exists workout_sessions (
      id uuid primary key default gen_random_uuid(),
      user_id uuid references users(id) on delete cascade,
