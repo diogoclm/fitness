@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import type { User } from '../src/types'
+import type { Plano, User } from '../src/types'
 import { gerarPlanoCore } from './_core.js'
 import { sql } from './_db.js'
 import { lerSessao } from './_auth.js'
@@ -44,7 +44,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       select fichas, gerado_em, semanas from plans where user_id = ${userId}`
     const semanas = (atual[0]?.semanas as number | undefined) ?? 6
 
-    const plano = await gerarPlanoCore(user, apiKey, semanas)
+    // Passa o plano atual para a Claude variar os exercícios em vez de
+    // repetir praticamente a mesma ficha (o prompt seria idêntico).
+    const plano = await gerarPlanoCore(
+      user,
+      apiKey,
+      semanas,
+      atual[0]?.fichas as Plano['fichas'] | undefined,
+    )
 
     // Arquiva o plano atual (histórico) antes de substituir.
     if (atual.length > 0) {

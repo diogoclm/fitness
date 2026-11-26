@@ -46,7 +46,23 @@ português do Brasil. Leve a sério a anamnese: evite exercícios que agravem do
 relatadas. Sempre retorne exatamente 3 fichas (A, B, C), cada uma com 5 a 6 exercícios.
 A "dica" de cada exercício deve ser curta (uma frase) e prática.`
 
-function montarPrompt(user: User): string {
+function montarPrompt(user: User, anterior?: Plano['fichas']): string {
+  const variacao = anterior?.length
+    ? [
+        '',
+        'O aluno está renovando o plano. Este era o plano anterior:',
+        ...anterior.map(
+          (f) => `- ${f.nome}: ${f.exercicios.map((e) => e.nome).join('; ')}`,
+        ),
+        '',
+        'Crie um plano NOVO para gerar novos estímulos. Mantenha a mesma divisão de grupos',
+        'musculares de cada ficha (A, B e C trabalham os mesmos grupos de antes, acrescentando',
+        'ombros onde fizer mais sentido se o plano anterior não tinha), mas troque',
+        'a maior parte dos exercícios por variações equivalentes (outro equipamento, ângulo,',
+        'pegada ou unilateral/bilateral). Repita no máximo 1 ou 2 exercícios por ficha, e só',
+        'se forem essenciais. Continue respeitando a anamnese e o equipamento disponível.',
+      ]
+    : []
   return [
     'Crie um plano de treino dividido em 3 fichas (A, B e C) para o seguinte aluno:',
     `- Nome: ${user.nome}`,
@@ -59,6 +75,10 @@ function montarPrompt(user: User): string {
     '',
     'Cada ficha deve ter um nome curto (ex.: "Ficha A - Peito e Tríceps"), um foco e de 5 a 6',
     'exercícios com nome, número de séries, faixa de repetições (ex.: "10-12" ou "30s") e uma dica curta.',
+    'O plano completo deve trabalhar todos os grupos principais: peito, costas, OMBROS',
+    '(deltoides, com pelo menos 2 exercícios específicos de ombro no plano), bíceps, tríceps,',
+    'pernas e core.',
+    ...variacao,
   ].join('\n')
 }
 
@@ -66,6 +86,7 @@ export async function gerarPlanoCore(
   user: User,
   apiKey: string,
   semanas = 6,
+  anterior?: Plano['fichas'],
 ): Promise<Plano> {
   const client = new Anthropic({ apiKey })
 
@@ -73,7 +94,7 @@ export async function gerarPlanoCore(
     model: MODEL,
     max_tokens: 4096,
     system: SYSTEM,
-    messages: [{ role: 'user', content: montarPrompt(user) }],
+    messages: [{ role: 'user', content: montarPrompt(user, anterior) }],
     output_config: { format: { type: 'json_schema', schema } },
   })
 
