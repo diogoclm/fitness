@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
+import Calendario from '../components/Calendario'
+import { chaveDia, deChave, diasTreinados } from '../lib/datas'
 
 function formatarData(iso: string): string {
   return new Date(iso).toLocaleString('pt-BR', {
@@ -21,6 +23,11 @@ export default function Historico() {
   // Já vem do servidor ordenado (mais recentes primeiro).
   const { sessions: sessoes, removerSessao, limparHistorico } = useAuth()
   const [ocupado, setOcupado] = useState(false)
+  const [diaSel, setDiaSel] = useState<string | null>(null)
+  const dias = useMemo(() => diasTreinados(sessoes), [sessoes])
+  const lista = diaSel
+    ? sessoes.filter((s) => chaveDia(new Date(s.data)) === diaSel)
+    : sessoes
 
   // Resumo por ficha: quantos treinos e a última data (sessoes já vêm desc).
   const resumo = useMemo(() => {
@@ -70,7 +77,31 @@ export default function Historico() {
         )}
       </header>
 
-      {resumo.length > 0 && (
+      <div className="mb-5">
+        <Calendario
+          dias={dias}
+          selecionado={diaSel && dias.has(diaSel) ? diaSel : null}
+          onSelecionar={setDiaSel}
+        />
+      </div>
+
+      {diaSel && dias.has(diaSel) && (
+        <div className="mb-3 flex items-center justify-between text-sm">
+          <span className="text-muted">
+            Treinos de{' '}
+            {deChave(diaSel).toLocaleDateString('pt-BR', {
+              weekday: 'long',
+              day: '2-digit',
+              month: 'long',
+            })}
+          </span>
+          <button onClick={() => setDiaSel(null)} className="font-medium text-accent">
+            Ver todos
+          </button>
+        </div>
+      )}
+
+      {!diaSel && resumo.length > 0 && (
         <div className="mb-5 flex flex-wrap gap-2">
           {resumo.map(([fichaId, r]) => (
             <div
@@ -97,7 +128,7 @@ export default function Historico() {
         </div>
       ) : (
         <ul className="space-y-3">
-          {sessoes.map((s) => (
+          {lista.map((s) => (
             <li
               key={s.id}
               className="flex items-center gap-3 rounded-2xl bg-card p-4"

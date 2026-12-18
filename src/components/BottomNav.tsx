@@ -3,6 +3,8 @@ import { NavLink } from 'react-router-dom'
 const itens = [
   { to: '/plano', label: 'Plano', icon: '🏋️' },
   { to: '/historico', label: 'Histórico', icon: '📅' },
+  { to: '/progresso', label: 'Progresso', icon: '⭐' },
+  { to: '/desafios', label: 'Desafios', icon: '🏆' },
   { to: '/perfil', label: 'Perfil', icon: '👤' },
 ]
 
@@ -15,7 +17,7 @@ export default function BottomNav() {
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `flex flex-1 flex-col items-center gap-1 py-3 text-xs font-medium transition-colors ${
+              `flex flex-1 flex-col items-center gap-1 py-3 text-[11px] font-medium transition-colors ${
                 isActive ? 'text-accent' : 'text-muted'
               }`
             }

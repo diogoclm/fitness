@@ -1,5 +1,8 @@
 import type {
   AuthUser,
+  DesafioDetalhe,
+  DesafioResumo,
+  MetaPeriodo,
   ImagensExercicios,
   Plano,
   PlanoArquivado,
@@ -82,6 +85,29 @@ export const deleteSession = (id: string) =>
   })
 export const clearSessions = () =>
   req<{ ok: true }>('/api/sessions', { method: 'DELETE' })
+
+// ---- Metas ----
+export const getMetas = () => req<MetaPeriodo[]>('/api/goals')
+export const saveMetas = (m: MetaPeriodo[]) =>
+  req<MetaPeriodo[]>('/api/goals', { method: 'PUT', body: JSON.stringify(m) })
+
+// ---- Desafios ----
+// localStorage: código de convite guardado enquanto a pessoa faz login/cadastro.
+export const CONVITE_PENDENTE = 'fitai_convite'
+
+export const getDesafios = () => req<DesafioResumo[]>('/api/challenges')
+export const getDesafio = (id: string) =>
+  req<DesafioDetalhe>(`/api/challenges?id=${encodeURIComponent(id)}`)
+const acaoDesafio = <T>(body: Record<string, string>) =>
+  req<T>('/api/challenges', { method: 'POST', body: JSON.stringify(body) })
+export const criarDesafio = (nome: string, inicio: string, fim: string) =>
+  acaoDesafio<{ id: string }>({ acao: 'criar', nome, inicio, fim })
+export const entrarDesafio = (codigo: string) =>
+  acaoDesafio<{ id: string }>({ acao: 'entrar', codigo })
+export const sairDesafio = (id: string) =>
+  acaoDesafio<{ ok: true }>({ acao: 'sair', id })
+export const excluirDesafio = (id: string) =>
+  acaoDesafio<{ ok: true }>({ acao: 'excluir', id })
 
 // Fotos dos exercícios (free-exercise-db), escolhidas pela Claude e cacheadas.
 export const getImagensExercicios = (nomes: string[]) =>

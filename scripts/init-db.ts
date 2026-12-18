@@ -55,6 +55,36 @@ const statements = [
      ficha_id text, ficha_nome text,
      data timestamptz not null, duracao_seg int not null
    )`,
+  `create index if not exists workout_sessions_user_data_idx
+     on workout_sessions (user_id, data)`,
+  // Metas por período (semana/mes/semestre/ano) com prêmio opcional.
+  // (As APIs também criam estas tabelas sozinhas — ver api/_schema.ts.)
+  `create table if not exists goals (
+     user_id uuid references users(id) on delete cascade,
+     periodo text not null,
+     alvo int not null,
+     unidade text not null default 'treinos',
+     premio text not null default '',
+     primary key (user_id, periodo)
+   )`,
+  // Desafios em grupo (estilo GymRats).
+  `create table if not exists challenges (
+     id uuid primary key default gen_random_uuid(),
+     nome text not null,
+     codigo text unique not null,
+     criador_id uuid references users(id) on delete cascade,
+     inicio date not null,
+     fim date not null,
+     criado_em timestamptz not null default now()
+   )`,
+  `create table if not exists challenge_members (
+     challenge_id uuid references challenges(id) on delete cascade,
+     user_id uuid references users(id) on delete cascade,
+     entrou_em timestamptz not null default now(),
+     primary key (challenge_id, user_id)
+   )`,
+  `create index if not exists challenge_members_user_idx
+     on challenge_members (user_id)`,
 ]
 
 try {

@@ -53,6 +53,41 @@ export interface Sessao {
   duracaoSeg: number
 }
 
+// ---- Metas e recompensas ----
+export type Periodo = 'semana' | 'mes' | 'semestre' | 'ano'
+// treinos = dias com treino; pontos = estrelas (ouro 3, prata 2, bronze 1)
+export type UnidadeMeta = 'treinos' | 'pontos'
+
+export interface MetaPeriodo {
+  periodo: Periodo
+  alvo: number
+  unidade: UnidadeMeta
+  premio: string
+}
+
+// ---- Desafios (competição em grupo) ----
+export interface DesafioResumo {
+  id: string
+  nome: string
+  codigo: string
+  inicio: string // YYYY-MM-DD
+  fim: string // YYYY-MM-DD (inclusive)
+  membros: number
+  souCriador: boolean
+}
+
+export interface DesafioDetalhe extends DesafioResumo {
+  ranking: { nome: string; dias: number; segundos: number; souEu: boolean }[]
+  feed: {
+    id: string
+    nome: string
+    fichaNome: string
+    data: string // ISO
+    duracaoSeg: number
+    souEu: boolean
+  }[]
+}
+
 export interface AuthUser {
   id: string
   email: string

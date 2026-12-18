@@ -13,9 +13,18 @@ sincronizam entre dispositivos.
 1. **Onboarding** — nome, idade, peso, altura, sexo, anamnese e meta.
 2. **Plano gerado** — 3 fichas (A, B, C) com 5–6 exercícios cada (séries, repetições, dica e foto), criadas pela Claude.
 3. **Execução do treino** — exercício atual em destaque com foto do movimento (alterna posição inicial/final), navegação anterior/próximo, timer de intervalo (60s, com −15s/+15s, beep e vibração) e "Finalizar Treino".
-4. **Histórico** — lista dos treinos concluídos (data, ficha, duração).
+4. **Histórico** — calendário mensal com os dias treinados (e a estrela de cada semana; tocar num dia filtra a lista) + lista dos treinos concluídos (data, ficha, duração).
+5. **Progresso** — dias de treino na semana, no mês e no ano, com metas; estrelas semanais
+   (**5+ dias = Dourada**, **4 = Prata**, **3 = Bronze**; valem 3/2/1 pontos); metas de
+   semestre e ano (em dias ou pontos de estrela) com um prêmio que é liberado ao bater a meta.
+6. **Desafios** — competição em grupo estilo GymRats: crie um desafio (nome + datas), convide
+   por código ou link (`/convite/CODIGO`), ranking por check-ins (1 por dia com treino;
+   desempate pelo tempo total) e feed de atividade dos participantes.
 
-Navegação inferior: **Plano · Histórico · Perfil**.
+Navegação inferior: **Plano · Histórico · Progresso · Desafios · Perfil**.
+
+> "Treino" nas contagens = **dia** com pelo menos uma sessão; a semana vai de segunda a
+> domingo. Os desafios contam os dias no fuso de Brasília.
 
 ## Fotos dos exercícios
 
@@ -114,6 +123,9 @@ api/
   profile.ts       # GET/PUT perfil
   plan.ts          # GET/PUT plano
   sessions.ts      # GET/POST histórico de treinos
+  goals.ts         # GET/PUT metas (semana/mes/semestre/ano + prêmio)
+  challenges.ts    # desafios: listar, detalhar (ranking + feed), criar, entrar, sair, excluir
+  _schema.ts       # cria as tabelas de metas/desafios sob demanda (idempotente)
   auth/
     register.ts  login.ts  logout.ts  me.ts
 scripts/
@@ -121,9 +133,11 @@ scripts/
 src/
   lib/api.ts       # frontend: wrapper fetch dos endpoints
   auth/AuthProvider.tsx  # contexto: sessão + dados do usuário
-  components/      # BottomNav, RestTimer, ImagemExercicio
+  lib/datas.ts     # calendário, contagens por período, estrelas e pontos
+  components/      # BottomNav, RestTimer, ImagemExercicio, Calendario, Estrela
   hooks/           # useImagensExercicios (busca + cache em memória das fotos)
-  screens/         # Login, Onboarding, Plano, Treino, Historico, Perfil
+  screens/         # Login, Onboarding, Plano, Treino, Historico, Progresso,
+                   # Desafios, Desafio, Convite, Perfil
   types.ts
   App.tsx          # rotas + proteção por sessão/perfil
 vite.config.ts     # plugin que serve /api/* em dev

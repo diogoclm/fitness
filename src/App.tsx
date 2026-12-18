@@ -9,6 +9,11 @@ import PlanosAnteriores from './screens/PlanosAnteriores'
 import Treino from './screens/Treino'
 import Historico from './screens/Historico'
 import Perfil from './screens/Perfil'
+import Progresso from './screens/Progresso'
+import Desafios from './screens/Desafios'
+import Desafio from './screens/Desafio'
+import Convite from './screens/Convite'
+import { CONVITE_PENDENTE } from './lib/api'
 
 function Splash() {
   return (
@@ -35,6 +40,10 @@ function RequireProfile() {
 function Layout() {
   const { pathname } = useLocation()
   const escondeNav = pathname.startsWith('/treino')
+
+  // Convite aberto antes do login: retoma assim que entrar no app.
+  const convite = localStorage.getItem(CONVITE_PENDENTE)
+  if (convite) return <Navigate to={`/convite/${encodeURIComponent(convite)}`} replace />
   return (
     <div className="mx-auto min-h-full max-w-md pb-20">
       <Outlet />
@@ -71,12 +80,18 @@ export default function App() {
           <Route path="/plano" element={<Plano />} />
           <Route path="/planos" element={<PlanosAnteriores />} />
           <Route path="/historico" element={<Historico />} />
+          <Route path="/progresso" element={<Progresso />} />
+          <Route path="/desafios" element={<Desafios />} />
+          <Route path="/desafios/:id" element={<Desafio />} />
           <Route path="/perfil" element={<Perfil />} />
         </Route>
         {/* Fora do Layout: telas sem bottom nav (barra de ações própria) */}
         <Route path="/plano/editar" element={<EditarPlano />} />
         <Route path="/treino/:fichaId" element={<Treino />} />
       </Route>
+
+      {/* Link de convite: funciona logado ou não (guarda o código e retoma). */}
+      <Route path="/convite/:codigo" element={<Convite />} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

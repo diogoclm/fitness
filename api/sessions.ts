@@ -2,6 +2,9 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { sql } from './_db.js'
 import { lerSessao } from './_auth.js'
 import type { Sessao } from '../src/types'
+import { randomUUID } from 'node:crypto'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const userId = await lerSessao(req)
@@ -33,10 +36,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         res.status(400).json({ error: 'Sessão inválida.' })
         return
       }
+      // Usa o id gerado no app (para que apagar logo depois funcione sem recarregar).
+      const id =
+        typeof s.id === 'string' && UUID_RE.test(s.id) ? s.id : randomUUID()
       await sql`
-        insert into workout_sessions (user_id, ficha_id, ficha_nome, data, duracao_seg)
-        values (${userId}, ${s.fichaId}, ${s.fichaNome}, ${s.data}, ${s.duracaoSeg})`
-      res.status(200).json({ ok: true })
+        insert into workout_sessions (id, user_id, ficha_id, ficha_nome, data, duracao_seg)
+        values (${id}, ${userId}, ${s.fichaId}, ${s.fichaNome}, ${s.data}, ${s.duracaoSeg})
+        on conflict (id) do nothing`
+      res.status(200).json({ ok: true, id })
       return
     }
 
