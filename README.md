@@ -21,7 +21,15 @@ sincronizam entre dispositivos.
    por código ou link (`/convite/CODIGO`), ranking por check-ins (1 por dia com treino;
    desempate pelo tempo total) e feed de atividade dos participantes.
 
+7. **Lançar treino** (Histórico → "+ Lançar") — registra treinos já feitos (dia, hora, ficha, duração).
+8. **Importar plano** (Planos anteriores → "+ Importar") — cola a ficha antiga em texto livre, a
+   Claude organiza em fichas, você confere e salva no histórico ou como plano atual.
+9. **API e integrações** (Perfil) — tokens pessoais e documentação da API pública.
+
 Navegação inferior: **Plano · Histórico · Progresso · Desafios · Perfil**.
+
+> Treinos lançados à mão ou pela API contam no calendário, metas e estrelas, mas **não nos
+> desafios** (coluna `workout_sessions.origem`: `app` | `manual` | `api`).
 
 > "Treino" nas contagens = **dia** com pelo menos uma sessão; a semana vai de segunda a
 > domingo. Os desafios contam os dias no fuso de Brasília.
@@ -41,6 +49,26 @@ e planos não custam nada. Quando não há equivalente, o exercício fica sem fo
 
 Endpoint: `POST /api/imagens-exercicios` `{ nomes: string[] }` →
 `{ [nome]: string[] | null }`.
+
+## API pública (`/api/v1`)
+
+Para cada pessoa enviar dados à própria conta (scripts, planilhas, outros apps). Token pessoal
+criado em **Perfil → API e integrações**; vai no cabeçalho `Authorization: Bearer fit_…`.
+Só o hash SHA-256 do token fica no banco; revogar corta o acesso na hora. Limite de 60
+requisições/minuto por token. Sem CORS (não é para ser chamada de outros sites).
+
+| Método | Rota | O que faz |
+| --- | --- | --- |
+| GET | `/api/v1/me` | conta e perfil |
+| GET | `/api/v1/sessions?de=&ate=&limite=` | lista treinos |
+| POST | `/api/v1/sessions` | lança 1 treino ou lote (até 500); `externalId` evita duplicar |
+| DELETE | `/api/v1/sessions/{id}` | apaga um treino |
+| GET | `/api/v1/plans` | plano atual + anteriores |
+| POST | `/api/v1/plans` | importa plano (`fichas` ou `texto`; `ativar: true` vira o atual) |
+| GET | `/api/v1/stats` | dias de treino (semana/mês/ano), estrelas do ano e metas |
+
+Tudo roda numa única função (`api/v1.ts`); o `vercel.json` reescreve `/api/v1/<rota>` para
+`/api/v1?rota=<rota>`. Exemplos prontos em `curl` ficam na própria tela do app.
 
 ## Stack
 
@@ -122,7 +150,11 @@ api/
   imagens-exercicios.ts    # POST fotos dos exercícios (cache em exercise_images)
   profile.ts       # GET/PUT perfil
   plan.ts          # GET/PUT plano
-  sessions.ts      # GET/POST histórico de treinos
+  sessions.ts      # GET/POST histórico de treinos (app e lançados à mão)
+  tokens.ts        # GET/POST/DELETE tokens pessoais da API
+  v1.ts            # API pública (token) — todas as rotas /api/v1/*
+  _dados.ts        # validação/gravação de treinos, importação de planos, texto -> fichas
+  _tokens.ts       # geração, hash e verificação de tokens + limite por minuto
   goals.ts         # GET/PUT metas (semana/mes/semestre/ano + prêmio)
   challenges.ts    # desafios: listar, detalhar (ranking + feed), criar, entrar, sair, excluir
   _schema.ts       # cria as tabelas de metas/desafios sob demanda (idempotente)

@@ -13,6 +13,8 @@ import Progresso from './screens/Progresso'
 import Desafios from './screens/Desafios'
 import Desafio from './screens/Desafio'
 import Convite from './screens/Convite'
+import ImportarPlano from './screens/ImportarPlano'
+import ApiIntegracoes from './screens/ApiIntegracoes'
 import { CONVITE_PENDENTE } from './lib/api'
 
 function Splash() {
@@ -79,11 +81,13 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/plano" element={<Plano />} />
           <Route path="/planos" element={<PlanosAnteriores />} />
+          <Route path="/planos/importar" element={<ImportarPlano />} />
           <Route path="/historico" element={<Historico />} />
           <Route path="/progresso" element={<Progresso />} />
           <Route path="/desafios" element={<Desafios />} />
           <Route path="/desafios/:id" element={<Desafio />} />
           <Route path="/perfil" element={<Perfil />} />
+          <Route path="/perfil/api" element={<ApiIntegracoes />} />
         </Route>
         {/* Fora do Layout: telas sem bottom nav (barra de ações própria) */}
         <Route path="/plano/editar" element={<EditarPlano />} />

@@ -85,6 +85,28 @@ const statements = [
    )`,
   `create index if not exists challenge_members_user_idx
      on challenge_members (user_id)`,
+  // Origem do treino (app | manual | api) + id externo (evita duplicar importações).
+  `alter table workout_sessions add column if not exists origem text not null default 'app'`,
+  `alter table workout_sessions add column if not exists external_id text`,
+  `create unique index if not exists workout_sessions_external_idx
+     on workout_sessions (user_id, origem, external_id)`,
+  // Tokens pessoais de API (só o hash) e limite de requisições por minuto.
+  `create table if not exists api_tokens (
+     id uuid primary key default gen_random_uuid(),
+     user_id uuid references users(id) on delete cascade,
+     nome text not null,
+     prefixo text not null,
+     hash text unique not null,
+     criado_em timestamptz not null default now(),
+     ultimo_uso timestamptz,
+     revogado_em timestamptz
+   )`,
+  `create table if not exists api_rate (
+     token_id uuid references api_tokens(id) on delete cascade,
+     janela timestamptz not null,
+     n int not null default 0,
+     primary key (token_id, janela)
+   )`,
 ]
 
 try {

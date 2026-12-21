@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import Calendario from '../components/Calendario'
+import LancarTreino from '../components/LancarTreino'
 import { chaveDia, deChave, diasTreinados } from '../lib/datas'
 
 function formatarData(iso: string): string {
@@ -24,6 +25,7 @@ export default function Historico() {
   const { sessions: sessoes, removerSessao, limparHistorico } = useAuth()
   const [ocupado, setOcupado] = useState(false)
   const [diaSel, setDiaSel] = useState<string | null>(null)
+  const [lancando, setLancando] = useState(false)
   const dias = useMemo(() => diasTreinados(sessoes), [sessoes])
   const lista = diaSel
     ? sessoes.filter((s) => chaveDia(new Date(s.data)) === diaSel)
@@ -33,6 +35,7 @@ export default function Historico() {
   const resumo = useMemo(() => {
     const map = new Map<string, { count: number; ultima: string }>()
     for (const s of sessoes) {
+      if (!s.fichaId) continue // lançado com nome livre: sem letra de ficha
       const atual = map.get(s.fichaId)
       if (!atual) map.set(s.fichaId, { count: 1, ultima: s.data })
       else atual.count++
@@ -66,15 +69,23 @@ export default function Historico() {
     <div className="px-5 py-8">
       <header className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-extrabold">Histórico</h1>
-        {sessoes.length > 0 && (
+        <div className="flex gap-2">
+          {sessoes.length > 0 && (
+            <button
+              onClick={limparTudo}
+              disabled={ocupado}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-red-400 ring-1 ring-red-400/30 disabled:opacity-50 active:scale-95"
+            >
+              Limpar tudo
+            </button>
+          )}
           <button
-            onClick={limparTudo}
-            disabled={ocupado}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-red-400 ring-1 ring-red-400/30 disabled:opacity-50 active:scale-95"
+            onClick={() => setLancando(true)}
+            className="rounded-lg px-3 py-2 text-sm font-medium text-accent ring-1 ring-accent/30 active:scale-95"
           >
-            Limpar tudo
+            + Lançar
           </button>
-        )}
+        </div>
       </header>
 
       <div className="mb-5">
@@ -135,7 +146,14 @@ export default function Historico() {
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{s.fichaNome}</p>
-                <p className="text-xs text-muted">{formatarData(s.data)}</p>
+                <p className="text-xs text-muted">
+                  {formatarData(s.data)}
+                  {s.origem && s.origem !== 'app' && (
+                    <span className="ml-2 rounded bg-cardalt px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
+                      {s.origem === 'api' ? 'API' : 'lançado'}
+                    </span>
+                  )}
+                </p>
               </div>
               <span className="shrink-0 rounded-lg bg-cardalt px-3 py-1 text-sm font-medium text-accent">
                 {formatarDuracao(s.duracaoSeg)}
@@ -151,6 +169,10 @@ export default function Historico() {
             </li>
           ))}
         </ul>
+      )}
+
+      {lancando && (
+        <LancarTreino diaInicial={diaSel} onFechar={() => setLancando(false)} />
       )}
     </div>
   )

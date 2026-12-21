@@ -31,7 +31,13 @@ export default function PlanosAnteriores() {
         <button onClick={() => navigate('/plano')} className="text-sm text-muted">
           ← Voltar
         </button>
-        <h1 className="text-2xl font-extrabold">Planos anteriores</h1>
+        <h1 className="flex-1 text-2xl font-extrabold">Planos anteriores</h1>
+        <button
+          onClick={() => navigate('/planos/importar')}
+          className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-accent ring-1 ring-accent/30 active:scale-95"
+        >
+          + Importar
+        </button>
       </header>
 
       {erro && <p className="text-sm text-red-400">{erro}</p>}
@@ -43,6 +49,8 @@ export default function PlanosAnteriores() {
           Nenhum plano anterior ainda.
           <br />
           Ao gerar um novo plano, o atual fica guardado aqui.
+          <br />
+          Tem fichas antigas? Toque em “+ Importar”.
         </div>
       )}
 

@@ -24,7 +24,7 @@ export interface Exercicio {
 }
 
 export interface Ficha {
-  id: 'A' | 'B' | 'C'
+  id: string // letra: A, B, C… (planos importados podem ter mais fichas)
   nome: string
   foco: string
   exercicios: Exercicio[]
@@ -45,12 +45,26 @@ export interface PlanoArquivado extends Plano {
 // nome do exercício -> URLs das fotos (posição inicial/final) ou null se não há foto.
 export type ImagensExercicios = Record<string, string[] | null>
 
+// De onde veio o treino: feito no app, lançado à mão ou enviado pela API.
+// Só treinos 'app' contam nos desafios.
+export type OrigemSessao = 'app' | 'manual' | 'api'
+
 export interface Sessao {
   id: string
-  fichaId: 'A' | 'B' | 'C'
+  fichaId: string // letra da ficha ('' quando lançado com nome livre)
   fichaNome: string
   data: string // ISO date
   duracaoSeg: number
+  origem?: OrigemSessao
+}
+
+// Token pessoal de API (o valor completo só aparece uma vez, ao criar).
+export interface TokenApi {
+  id: string
+  nome: string
+  prefixo: string
+  criadoEm: string
+  ultimoUso: string | null
 }
 
 // ---- Metas e recompensas ----

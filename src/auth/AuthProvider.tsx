@@ -21,6 +21,7 @@ interface Ctx {
   salvarProfile: (p: User) => Promise<void>
   gerarNovoPlano: () => Promise<void>
   salvarPlano: (p: Plano) => Promise<void>
+  recarregarPlano: () => Promise<void>
   adicionarSessao: (s: Sessao) => Promise<void>
   removerSessao: (id: string) => Promise<void>
   limparHistorico: () => Promise<void>
@@ -117,9 +118,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.savePlan(p)
       setPlan(p)
     },
+    recarregarPlano: async () => {
+      setPlan(await api.getPlan())
+    },
     adicionarSessao: async (s) => {
       await api.addSession(s)
-      setSessions((prev) => [s, ...prev])
+      // Treinos lançados podem ser antigos: mantém a lista em ordem (desc).
+      setSessions((prev) =>
+        [s, ...prev].sort((a, b) => b.data.localeCompare(a.data)),
+      )
     },
     removerSessao: async (id) => {
       await api.deleteSession(id)

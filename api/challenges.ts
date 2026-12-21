@@ -5,8 +5,9 @@ import { lerSessao } from './_auth.js'
 import { garantirTabelas } from './_schema.js'
 import type { DesafioDetalhe, DesafioResumo } from '../src/types'
 
-// Desafios em grupo (estilo GymRats): cada dia com treino registrado entre
-// início e fim (inclusive) vale 1 check-in. Os dias são contados no fuso de
+// Desafios em grupo (estilo GymRats): cada dia com treino feito no app entre
+// início e fim (inclusive) vale 1 check-in. Treinos lançados à mão ou pela API
+// não contam (evita encher o ranking com treinos retroativos). Os dias são contados no fuso de
 // Brasília, igual ao app.
 const TZ = 'America/Sao_Paulo'
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // sem 0/O/1/I
@@ -67,7 +68,7 @@ async function detalhar(userId: string, id: string): Promise<DesafioDetalhe> {
         coalesce(sum(s.duracao_seg), 0) as segundos
       from challenge_members m
       left join profiles p on p.user_id = m.user_id
-      left join workout_sessions s on s.user_id = m.user_id
+      left join workout_sessions s on s.user_id = m.user_id and s.origem = 'app'
         and (s.data at time zone ${TZ})::date between ${c.inicio}::date and ${c.fim}::date
       where m.challenge_id = ${id}
       group by m.user_id, p.nome
@@ -78,7 +79,8 @@ async function detalhar(userId: string, id: string): Promise<DesafioDetalhe> {
       from workout_sessions s
       join challenge_members m on m.user_id = s.user_id and m.challenge_id = ${id}
       left join profiles p on p.user_id = s.user_id
-      where (s.data at time zone ${TZ})::date between ${c.inicio}::date and ${c.fim}::date
+      where s.origem = 'app'
+        and (s.data at time zone ${TZ})::date between ${c.inicio}::date and ${c.fim}::date
       order by s.data desc
       limit 40`,
   ])

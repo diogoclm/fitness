@@ -1,10 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { sql } from './_db.js'
 import { lerSessao } from './_auth.js'
-import type { Sessao } from '../src/types'
-import { randomUUID } from 'node:crypto'
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { garantirTabelas } from './_schema.js'
+import {
+  ErroEntrada,
+  inserirSessoes,
+  linhaParaSessao,
+  validarSessao,
+} from './_dados.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const userId = await lerSessao(req)
@@ -14,36 +17,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
+    await garantirTabelas()
+
     if (req.method === 'GET') {
       const rows = await sql`
-        select id, ficha_id, ficha_nome, data, duracao_seg
+        select id, ficha_id, ficha_nome, data, duracao_seg, origem, external_id
         from workout_sessions where user_id = ${userId}
         order by data desc`
-      const sessoes: Sessao[] = rows.map((r) => ({
-        id: r.id,
-        fichaId: r.ficha_id,
-        fichaNome: r.ficha_nome,
-        data: new Date(r.data).toISOString(),
-        duracaoSeg: r.duracao_seg,
-      }))
-      res.status(200).json(sessoes)
+      res.status(200).json(
+        rows.map((r) => {
+          const { externalId: _, ...sessao } = linhaParaSessao(r)
+          return sessao
+        }),
+      )
       return
     }
 
     if (req.method === 'POST') {
-      const s = (req.body ?? {}) as Sessao
-      if (!s.fichaId) {
-        res.status(400).json({ error: 'Sessão inválida.' })
-        return
-      }
+      const body = (req.body ?? {}) as Record<string, unknown>
+      // Pelo app: treino feito agora ('app') ou lançado à mão ('manual').
+      const origem = body.origem === 'manual' ? 'manual' : 'app'
+      const s = validarSessao(body)
       // Usa o id gerado no app (para que apagar logo depois funcione sem recarregar).
-      const id =
-        typeof s.id === 'string' && UUID_RE.test(s.id) ? s.id : randomUUID()
-      await sql`
-        insert into workout_sessions (id, user_id, ficha_id, ficha_nome, data, duracao_seg)
-        values (${id}, ${userId}, ${s.fichaId}, ${s.fichaNome}, ${s.data}, ${s.duracaoSeg})
-        on conflict (id) do nothing`
-      res.status(200).json({ ok: true, id })
+      await inserirSessoes(userId, origem, [s])
+      res.status(200).json({ ok: true, id: s.id })
       return
     }
 
@@ -62,6 +59,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     res.status(405).json({ error: 'Método não permitido.' })
   } catch (e) {
+    if (e instanceof ErroEntrada) {
+      res.status(e.status).json({ error: e.message })
+      return
+    }
     res.status(500).json({
       error: e instanceof Error ? e.message : 'Erro nas sessões.',
     })

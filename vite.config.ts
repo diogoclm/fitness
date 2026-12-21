@@ -21,6 +21,18 @@ function lerBody(req: IncomingMessage): Promise<unknown> {
   })
 }
 
+// Acha o arquivo da rota: api/<rota>.ts ou, como o rewrite do vercel.json
+// faz para a API pública, o arquivo de um nível acima
+// (ex.: /api/v1/sessions/123 -> api/v1.ts, que lê o caminho da URL).
+function acharModulo(rota: string): string | null {
+  const partes = rota.split('/')
+  for (let i = partes.length; i >= 1; i--) {
+    const r = partes.slice(0, i).join('/')
+    if (existsSync(resolve('api', `${r}.ts`))) return `/api/${r}.ts`
+  }
+  return null
+}
+
 // Em produção cada arquivo em api/ é uma serverless function (Vercel).
 // Em dev, este plugin reproduz o roteamento: /api/<rota> -> api/<rota>.ts,
 // carregado via ssrLoadModule, com req/res no formato que os handlers esperam.
@@ -33,12 +45,12 @@ function apiDev(): Plugin {
         if (!url.startsWith('/api/')) return next()
 
         const rota = url.split('?')[0].replace(/^\/api\//, '').replace(/\/+$/, '')
-        const arquivo = resolve('api', `${rota}.ts`)
-        if (!existsSync(arquivo)) return next()
+        const modulo = acharModulo(rota)
+        if (!modulo) return next()
 
         try {
           const body = await lerBody(req)
-          const mod = await server.ssrLoadModule(`/api/${rota}.ts`)
+          const mod = await server.ssrLoadModule(modulo)
           const handler = mod.default as (rq: unknown, rs: unknown) => unknown
 
           // Shim estilo Vercel sobre o res do Node.

@@ -46,6 +46,13 @@ export default function Perfil() {
       </button>
 
       <button
+        onClick={() => navigate('/perfil/api')}
+        className="mt-3 min-h-12 w-full rounded-xl bg-card font-medium ring-1 ring-white/10 active:scale-[0.99]"
+      >
+        🔑 API e integrações
+      </button>
+
+      <button
         onClick={() => void logout()}
         className="mt-3 min-h-12 w-full rounded-xl bg-card font-medium text-red-400 ring-1 ring-red-400/20 active:scale-[0.99]"
       >

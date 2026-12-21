@@ -23,7 +23,8 @@ export default function Desafios() {
     <div className="px-5 py-8">
       <h1 className="mb-1 text-2xl font-extrabold">Desafios</h1>
       <p className="mb-6 text-sm text-muted">
-        Compita com amigos: cada dia com treino vale 1 check-in.
+        Compita com amigos: cada dia com treino feito no app vale 1 check-in.
+        Treinos lançados à mão ou pela API não contam.
       </p>
 
       <div className="mb-6 flex gap-3">

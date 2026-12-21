@@ -1,5 +1,7 @@
 import type {
   AuthUser,
+  Ficha,
+  TokenApi,
   DesafioDetalhe,
   DesafioResumo,
   MetaPeriodo,
@@ -75,6 +77,22 @@ export const savePlan = (p: Plano) =>
   req<{ ok: true }>('/api/plan', { method: 'PUT', body: JSON.stringify(p) })
 export const getPlanHistory = () =>
   req<PlanoArquivado[]>('/api/plan-history')
+// Importar plano antigo: texto livre -> fichas (prévia, via Claude) e salvar.
+export const converterTextoEmFichas = (texto: string) =>
+  req<{ fichas: Ficha[] }>('/api/plan-history', {
+    method: 'POST',
+    body: JSON.stringify({ acao: 'converter', texto }),
+  })
+export const importarPlanoAntigo = (p: {
+  fichas: Ficha[]
+  geradoEm: string
+  semanas: number
+  ativar: boolean
+}) =>
+  req<{ plano: Plano; ativado: boolean }>('/api/plan-history', {
+    method: 'POST',
+    body: JSON.stringify({ acao: 'importar', ...p }),
+  })
 
 export const getSessions = () => req<Sessao[]>('/api/sessions')
 export const addSession = (s: Sessao) =>
@@ -85,6 +103,16 @@ export const deleteSession = (id: string) =>
   })
 export const clearSessions = () =>
   req<{ ok: true }>('/api/sessions', { method: 'DELETE' })
+
+// ---- Tokens da API pública ----
+export const getTokens = () => req<TokenApi[]>('/api/tokens')
+export const criarToken = (nome: string) =>
+  req<TokenApi & { token: string }>('/api/tokens', {
+    method: 'POST',
+    body: JSON.stringify({ nome }),
+  })
+export const revogarToken = (id: string) =>
+  req<{ ok: true }>(`/api/tokens?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 // ---- Metas ----
 export const getMetas = () => req<MetaPeriodo[]>('/api/goals')

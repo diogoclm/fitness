@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/api/v1/:rota*", "destination": "/api/v1?rota=:rota*" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
