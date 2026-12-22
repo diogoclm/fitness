@@ -6,7 +6,7 @@ import ImagemExercicio from '../components/ImagemExercicio'
 import { useImagensExercicios } from '../hooks/useImagensExercicios'
 import { useDesktop } from '../hooks/useDesktop'
 import LancarTreino from '../components/LancarTreino'
-import { DesafioAtivo, ResumoPeriodos, SemanaAtual } from '../components/PainelInicio'
+import { DesafioAtivo, ResumoPeriodos, ResumoProgresso, SemanaAtual } from '../components/PainelInicio'
 
 // ---- datas / validade ----
 function fmtData(d: Date) {
@@ -218,6 +218,7 @@ export default function Plano() {
           <aside className="flex flex-col gap-5">
             <SemanaAtual />
             <DesafioAtivo />
+            <ResumoProgresso />
           </aside>
         )}
       </div>

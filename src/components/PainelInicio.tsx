@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import Estrela from './Estrela'
 import { getDesafio, getDesafios, getMetas } from '../lib/api'
 import {
   DIAS_NIVEL,
   NOME_NIVEL,
+  PONTOS,
   addDias,
   chaveDia,
   contarDias,
@@ -26,14 +28,34 @@ function useDias() {
   return useMemo(() => diasTreinados(sessions), [sessions])
 }
 
+// Metas são usadas por mais de um bloco: uma requisição só por vez.
+let metasEmVoo: Promise<MetaPeriodo[]> | null = null
+function carregarMetas(): Promise<MetaPeriodo[]> {
+  metasEmVoo ??= getMetas()
+    .catch(() => [] as MetaPeriodo[])
+    .finally(() => {
+      metasEmVoo = null
+    })
+  return metasEmVoo
+}
+
+function useMetas() {
+  const [metas, setMetas] = useState<MetaPeriodo[]>([])
+  useEffect(() => {
+    let vivo = true
+    void carregarMetas().then((m) => vivo && setMetas(m))
+    return () => {
+      vivo = false
+    }
+  }, [])
+  return metas
+}
+
 const ROTULO: Partial<Record<Periodo, string>> = { semana: 'Esta semana', mes: 'Este mês', ano: 'Este ano' }
 
 export function ResumoPeriodos() {
   const dias = useDias()
-  const [metas, setMetas] = useState<MetaPeriodo[]>([])
-  useEffect(() => {
-    getMetas().then(setMetas).catch(() => setMetas([]))
-  }, [])
+  const metas = useMetas()
 
   const hoje = new Date()
   const sem = intervalo('semana', hoje)
@@ -179,6 +201,118 @@ export function DesafioAtivo() {
           </li>
         ))}
       </ol>
+    </section>
+  )
+}
+
+const NIVEIS: Nivel[] = ['ouro', 'prata', 'bronze']
+
+// Resumo de estrelas: progresso da semana rumo à próxima estrela, estrelas do
+// semestre e do ano e, se houver, a meta de pontos (estrelas) com prêmio.
+export function ResumoProgresso() {
+  const dias = useDias()
+  const metas = useMetas()
+  const hoje = new Date()
+
+  const sem = intervalo('semana', hoje)
+  const n = contarDias(dias, sem.ini, sem.fim)
+  const nivel = nivelSemana(n)
+  const proximo = (['bronze', 'prata', 'ouro'] as Nivel[]).find((x) => DIAS_NIVEL[x] > n)
+
+  const semestre = intervalo('semestre', hoje)
+  const ano = intervalo('ano', hoje)
+  const pSem = placar(semanasDoIntervalo(dias, semestre.ini, semestre.fim, hoje))
+  const pAno = placar(semanasDoIntervalo(dias, ano.ini, ano.fim, hoje))
+
+  // Meta em pontos: a do semestre tem prioridade (prazo mais curto).
+  const metaPontos =
+    metas.find((m) => m.periodo === 'semestre' && m.unidade === 'pontos') ??
+    metas.find((m) => m.periodo === 'ano' && m.unidade === 'pontos')
+  const pontosMeta = metaPontos?.periodo === 'semestre' ? pSem.pontos : pAno.pontos
+
+  return (
+    <section className="rounded-2xl bg-card p-5">
+      <div className="mb-4 flex items-baseline justify-between">
+        <h2 className="text-lg font-bold">Progresso</h2>
+        <Link to="/progresso" className="text-xs font-medium text-accent hover:underline">
+          Ver tudo
+        </Link>
+      </div>
+
+      {/* Semana: rumo à próxima estrela (5 dias = ouro) */}
+      <div className="flex items-center gap-3">
+        <Estrela nivel={nivel} size={40} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">
+            {n} {n === 1 ? 'dia' : 'dias'} nesta semana
+          </p>
+          <p className="text-xs text-muted">
+            {proximo
+              ? `Falta${DIAS_NIVEL[proximo] - n > 1 ? 'm' : ''} ${DIAS_NIVEL[proximo] - n} para a ${NOME_NIVEL[proximo]}`
+              : `${NOME_NIVEL[nivel!]} garantida!`}
+          </p>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-5 gap-1" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <div
+            key={i}
+            className={`h-1.5 rounded-full ${i <= n ? 'bg-accent' : 'bg-cardalt'}`}
+          />
+        ))}
+      </div>
+      <div className="mt-1 grid grid-cols-5 text-center text-[10px] text-muted" aria-hidden="true">
+        <span />
+        <span />
+        <span>bronze</span>
+        <span>prata</span>
+        <span>ouro</span>
+      </div>
+
+      {/* Estrelas do semestre e do ano */}
+      <div className="mt-5 space-y-2 text-sm">
+        {[
+          { rot: `${semestre.ini.getMonth() < 6 ? '1º' : '2º'} semestre`, p: pSem },
+          { rot: String(hoje.getFullYear()), p: pAno },
+        ].map(({ rot, p }) => (
+          <div key={rot} className="flex items-center gap-3">
+            <span className="w-24 text-muted">{rot}</span>
+            <span className="flex flex-1 items-center gap-2.5">
+              {NIVEIS.map((nv) => (
+                <span key={nv} className="flex items-center gap-1 tabular-nums" title={NOME_NIVEL[nv]}>
+                  <Estrela nivel={nv} size={16} />
+                  {p[nv]}
+                </span>
+              ))}
+            </span>
+            <span className="text-xs text-muted tabular-nums">{p.pontos} pts</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Meta em pontos com prêmio */}
+      {metaPontos && (
+        <div className="mt-5 rounded-xl bg-cardalt p-3">
+          <div className="flex items-baseline justify-between text-sm">
+            <span>Meta do {metaPontos.periodo === 'semestre' ? 'semestre' : 'ano'}</span>
+            <span className="font-bold tabular-nums">
+              {pontosMeta} / {metaPontos.alvo} pts
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg">
+            <div
+              className={`h-full rounded-full ${pontosMeta >= metaPontos.alvo ? 'bg-emerald-400' : 'bg-accent'}`}
+              style={{ width: `${Math.min(100, (pontosMeta / metaPontos.alvo) * 100)}%` }}
+            />
+          </div>
+          {metaPontos.premio && (
+            <p className="mt-2 text-xs text-muted">🎁 {metaPontos.premio}</p>
+          )}
+        </div>
+      )}
+      <p className="mt-4 text-[11px] text-muted">
+        Ouro {PONTOS.ouro} pts · Prata {PONTOS.prata} · Bronze {PONTOS.bronze}
+      </p>
     </section>
   )
 }
