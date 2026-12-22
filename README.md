@@ -158,7 +158,8 @@ api/
   goals.ts         # GET/PUT metas (semana/mes/semestre/ano + prêmio)
   challenges.ts    # desafios: listar, detalhar (ranking + feed), criar, entrar, sair, excluir
   _schema.ts       # cria as tabelas de metas/desafios sob demanda (idempotente)
-  auth/
+  auth.ts          # /api/auth/* numa função só (limite de 12 funções do plano Hobby)
+  _rotas-auth/
     register.ts  login.ts  logout.ts  me.ts
 scripts/
   init-db.ts       # cria as tabelas (npm run db:init)
