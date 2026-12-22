@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { Ficha, ImagensExercicios, Plano as PlanoType } from '../types'
+import type { Ficha, ImagensExercicios, Plano as PlanoType, Sessao } from '../types'
 import { useAuth } from '../auth/AuthProvider'
 import ImagemExercicio from '../components/ImagemExercicio'
 import { useImagensExercicios } from '../hooks/useImagensExercicios'
+import { useDesktop } from '../hooks/useDesktop'
+import LancarTreino from '../components/LancarTreino'
+import { DesafioAtivo, ResumoPeriodos, SemanaAtual } from '../components/PainelInicio'
 
 // ---- datas / validade ----
 function fmtData(d: Date) {
@@ -22,9 +25,20 @@ function calcPeriodo(plano: PlanoType) {
   return { inicio, fim, venceu, diasRestantes }
 }
 
+// Próxima ficha da rotação: a seguinte à do último treino feito no app com
+// uma ficha deste plano (sessões vêm da mais recente para a mais antiga).
+function proximaFicha(plano: PlanoType, sessoes: Sessao[]): Ficha {
+  const ids = plano.fichas.map((f) => f.id)
+  const ultima = sessoes.find((s) => ids.includes(s.fichaId))
+  if (!ultima) return plano.fichas[0]
+  return plano.fichas[(ids.indexOf(ultima.fichaId) + 1) % ids.length]
+}
+
 export default function Plano() {
   const navigate = useNavigate()
-  const { plan, gerarNovoPlano } = useAuth()
+  const { plan, sessions, gerarNovoPlano } = useAuth()
+  const desktop = useDesktop()
+  const [lancando, setLancando] = useState(false)
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
   const imagens = useImagensExercicios(plan?.fichas)
@@ -85,9 +99,46 @@ export default function Plano() {
 
   // ----- Modo visualização -----
   const periodo = calcPeriodo(plan)
+  const proxima = proximaFicha(plan, sessions)
+  const hojeTxt = new Date().toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
   return (
-    <div className="px-5 py-8">
-      <header className="mb-4 flex items-start justify-between gap-2">
+    <div className="px-5 py-8 lg:px-4 lg:py-10">
+      {/* Cabeçalho desktop */}
+      <header className="mb-6 hidden flex-wrap items-end justify-between gap-4 lg:flex">
+        <div>
+          <p className="text-sm capitalize text-muted">{hojeTxt}</p>
+          <h1 className="mt-1 text-4xl font-extrabold tracking-tight">
+            Hoje é dia de Ficha {proxima.id}
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setLancando(true)}
+            className="min-h-11 rounded-xl px-4 text-sm font-medium ring-1 ring-white/15 hover:bg-card"
+          >
+            + Lançar treino
+          </button>
+          <button
+            onClick={() => navigate(`/treino/${proxima.id}`)}
+            className="min-h-11 rounded-xl bg-accent px-5 font-bold text-bg hover:brightness-105"
+          >
+            Iniciar Ficha {proxima.id} →
+          </button>
+        </div>
+      </header>
+
+      {desktop && (
+        <div className="mb-8">
+          <ResumoPeriodos />
+        </div>
+      )}
+
+      {/* Cabeçalho celular */}
+      <header className="mb-4 flex items-start justify-between gap-2 lg:hidden">
         <div>
           <h1 className="text-2xl font-extrabold">Seu plano</h1>
           <p className="text-sm text-muted">Rotação A · B · C</p>
@@ -108,44 +159,70 @@ export default function Plano() {
         </div>
       </header>
 
-      {/* Prazo / validade */}
-      <div
-        className={`mb-5 rounded-xl p-4 text-sm ring-1 ${
-          periodo.venceu
-            ? 'bg-red-500/10 text-red-300 ring-red-500/30'
-            : 'bg-card text-muted ring-white/10'
-        }`}
-      >
-        <div className="flex items-center justify-between">
-          <span>
-            📅 {fmtData(periodo.inicio)} → <b>{fmtData(periodo.fim)}</b>
-          </span>
-          <span className="text-xs">{plan.semanas} semanas</span>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
+        <div>
+          <div className="mb-4 hidden items-center justify-between lg:flex">
+            <h2 className="text-xl font-bold">Seu plano</h2>
+            <div className="flex gap-4 text-sm font-medium">
+              <button onClick={() => navigate('/plano/editar')} className="text-accent hover:underline">
+                Editar plano
+              </button>
+              <button onClick={gerarNovo} className="text-muted hover:text-white">
+                Gerar novo
+              </button>
+            </div>
+          </div>
+
+          {/* Prazo / validade */}
+          <div
+            className={`mb-5 rounded-xl p-4 text-sm ring-1 ${
+              periodo.venceu
+                ? 'bg-red-500/10 text-red-300 ring-red-500/30'
+                : 'bg-card text-muted ring-white/10'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span>
+                📅 {fmtData(periodo.inicio)} → <b>{fmtData(periodo.fim)}</b>
+              </span>
+              <span className="text-xs">{plan.semanas} semanas</span>
+            </div>
+            <p className="mt-1 text-xs">
+              {periodo.venceu
+                ? 'Plano vencido — hora de renovar (Gerar novo).'
+                : `Faltam ${periodo.diasRestantes} dia(s) para renovar.`}
+            </p>
+          </div>
+
+          <div className="space-y-5 lg:grid lg:grid-cols-2 lg:gap-5 lg:space-y-0">
+            {plan.fichas.map((ficha) => (
+              <FichaCard
+                key={ficha.id}
+                ficha={ficha}
+                imagens={imagens}
+                destaque={ficha.id === proxima.id}
+                onIniciar={() => navigate(`/treino/${ficha.id}`)}
+              />
+            ))}
+          </div>
+
+          <button
+            onClick={() => navigate('/planos')}
+            className="mt-6 min-h-11 w-full rounded-xl bg-card text-sm font-medium text-muted ring-1 ring-white/10 active:scale-[0.99] lg:hover:text-white"
+          >
+            Ver planos anteriores
+          </button>
         </div>
-        <p className="mt-1 text-xs">
-          {periodo.venceu
-            ? 'Plano vencido — hora de renovar (Gerar novo).'
-            : `Faltam ${periodo.diasRestantes} dia(s) para renovar.`}
-        </p>
+
+        {desktop && (
+          <aside className="flex flex-col gap-5">
+            <SemanaAtual />
+            <DesafioAtivo />
+          </aside>
+        )}
       </div>
 
-      <div className="space-y-5">
-        {plan.fichas.map((ficha) => (
-          <FichaCard
-            key={ficha.id}
-            ficha={ficha}
-            imagens={imagens}
-            onIniciar={() => navigate(`/treino/${ficha.id}`)}
-          />
-        ))}
-      </div>
-
-      <button
-        onClick={() => navigate('/planos')}
-        className="mt-6 min-h-11 w-full rounded-xl bg-card text-sm font-medium text-muted ring-1 ring-white/10 active:scale-[0.99]"
-      >
-        Ver planos anteriores
-      </button>
+      {lancando && <LancarTreino diaInicial={null} onFechar={() => setLancando(false)} />}
     </div>
   )
 }
@@ -153,14 +230,18 @@ export default function Plano() {
 function FichaCard({
   ficha,
   imagens,
+  destaque = false,
   onIniciar,
 }: {
   ficha: Ficha
   imagens: ImagensExercicios
+  destaque?: boolean
   onIniciar: () => void
 }) {
   return (
-    <section className="rounded-2xl bg-card p-5">
+    <section
+      className={`flex flex-col rounded-2xl bg-card p-5 ${destaque ? 'lg:ring-1 lg:ring-accent' : ''}`}
+    >
       <div className="mb-4 flex items-center gap-3">
         <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-lg font-extrabold text-bg">
           {ficha.id}
@@ -171,7 +252,7 @@ function FichaCard({
         </div>
       </div>
 
-      <ul className="mb-4 divide-y divide-white/5">
+      <ul className="mb-4 flex-1 divide-y divide-white/5">
         {ficha.exercicios.map((ex, i) => (
           <li key={i} className="flex items-center gap-3 py-3">
             <ImagemExercicio
@@ -195,7 +276,7 @@ function FichaCard({
 
       <button
         onClick={onIniciar}
-        className="min-h-12 w-full rounded-xl bg-accent font-bold text-bg active:scale-[0.99]"
+        className="min-h-12 w-full rounded-xl bg-accent font-bold text-bg active:scale-[0.99] lg:hover:brightness-105"
       >
         Iniciar treino
       </button>

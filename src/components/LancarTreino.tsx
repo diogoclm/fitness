@@ -56,11 +56,11 @@ export default function LancarTreino({
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end bg-black/70" onClick={onFechar}>
+    <div className="fixed inset-0 z-30 flex items-end bg-black/70 lg:items-center lg:p-6" onClick={onFechar}>
       <form
         onSubmit={salvar}
         onClick={(e) => e.stopPropagation()}
-        className="mx-auto max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-3xl bg-card p-5 pb-8"
+        className="mx-auto max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-card p-5 pb-8"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-extrabold">Lançar treino</h2>

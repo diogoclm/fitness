@@ -1,5 +1,6 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import BottomNav from './components/BottomNav'
+import Sidebar from './components/Sidebar'
 import { useAuth } from './auth/AuthProvider'
 import Login from './screens/Login'
 import Onboarding from './screens/Onboarding'
@@ -46,9 +47,18 @@ function Layout() {
   // Convite aberto antes do login: retoma assim que entrar no app.
   const convite = localStorage.getItem(CONVITE_PENDENTE)
   if (convite) return <Navigate to={`/convite/${encodeURIComponent(convite)}`} replace />
+  // Desktop (lg+): menu lateral e conteúdo mais largo nas telas redesenhadas
+  // para a tela grande; as demais ficam numa coluna central confortável.
+  const largo =
+    pathname === '/plano' || pathname === '/historico' || pathname.startsWith('/treino')
   return (
-    <div className="mx-auto min-h-full max-w-md pb-20">
-      <Outlet />
+    <div className={`min-h-full pb-20 lg:pb-0 ${escondeNav ? '' : 'lg:pl-60'}`}>
+      <div
+        className={`mx-auto max-w-md ${largo ? 'lg:max-w-6xl' : 'lg:max-w-3xl'} lg:px-6`}
+      >
+        <Outlet />
+      </div>
+      {!escondeNav && <Sidebar />}
       {!escondeNav && <BottomNav />}
     </div>
   )

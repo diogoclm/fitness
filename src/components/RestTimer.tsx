@@ -27,7 +27,15 @@ function beep() {
 
 const DEFAULT_SEG = 60
 
-export default function RestTimer({ onClose }: { onClose: () => void }) {
+// modo 'tela': sobreposição de tela cheia (celular).
+// modo 'painel': cartão embutido na coluna lateral do treino (desktop).
+export default function RestTimer({
+  onClose,
+  modo = 'tela',
+}: {
+  onClose: () => void
+  modo?: 'tela' | 'painel'
+}) {
   const [restante, setRestante] = useState(DEFAULT_SEG)
   const [rodando, setRodando] = useState(true)
   const dispararRef = useRef(false)
@@ -56,6 +64,48 @@ export default function RestTimer({ onClose }: { onClose: () => void }) {
   }
 
   const fim = restante === 0
+  const mmss = `${String(Math.floor(restante / 60)).padStart(2, '0')}:${String(restante % 60).padStart(2, '0')}`
+
+  if (modo === 'painel') {
+    return (
+      <section className="flex flex-col items-center gap-4 rounded-2xl bg-card p-5 ring-1 ring-accent">
+        <p className="text-xs uppercase tracking-widest text-muted">Descanso</p>
+        <p
+          className={`text-6xl font-extrabold tabular-nums ${fim ? 'text-accent' : 'text-white'}`}
+          aria-live="polite"
+        >
+          {mmss}
+        </p>
+        {fim && <p className="text-sm text-accent">Descanso concluído! 💪</p>}
+        <div className="flex gap-2">
+          <button
+            onClick={() => ajustar(-15)}
+            className="min-h-11 rounded-xl px-3 text-sm font-semibold ring-1 ring-white/15 hover:bg-cardalt"
+          >
+            −15s
+          </button>
+          <button
+            onClick={() => setRodando((r) => !r)}
+            className="min-h-11 rounded-xl bg-cardalt px-3 text-sm font-semibold hover:brightness-125"
+          >
+            {rodando ? 'Pausar' : 'Retomar'}
+          </button>
+          <button
+            onClick={() => ajustar(15)}
+            className="min-h-11 rounded-xl px-3 text-sm font-semibold ring-1 ring-white/15 hover:bg-cardalt"
+          >
+            +15s
+          </button>
+        </div>
+        <button
+          onClick={onClose}
+          className="min-h-11 w-full rounded-xl bg-accent font-bold text-bg hover:brightness-105"
+        >
+          {fim ? 'Fechar' : 'Pular descanso'}
+        </button>
+      </section>
+    )
+  }
 
   return (
     <div className="fixed inset-0 z-30 flex flex-col items-center justify-center gap-8 bg-bg/95 px-6 backdrop-blur">

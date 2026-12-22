@@ -10,7 +10,7 @@ const itens = [
 
 export default function BottomNav() {
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-20 border-t border-white/10 bg-card">
+    <nav className="fixed bottom-0 inset-x-0 z-20 border-t border-white/10 bg-card lg:hidden">
       <div className="mx-auto flex max-w-md">
         {itens.map((item) => (
           <NavLink

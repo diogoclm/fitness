@@ -66,9 +66,9 @@ export default function Historico() {
   }
 
   return (
-    <div className="px-5 py-8">
+    <div className="px-5 py-8 lg:px-4 lg:py-10">
       <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-extrabold">Histórico</h1>
+        <h1 className="text-2xl font-extrabold lg:text-4xl lg:tracking-tight">Histórico</h1>
         <div className="flex gap-2">
           {sessoes.length > 0 && (
             <button
@@ -88,88 +88,92 @@ export default function Historico() {
         </div>
       </header>
 
-      <div className="mb-5">
-        <Calendario
-          dias={dias}
-          selecionado={diaSel && dias.has(diaSel) ? diaSel : null}
-          onSelecionar={setDiaSel}
-        />
-      </div>
-
-      {diaSel && dias.has(diaSel) && (
-        <div className="mb-3 flex items-center justify-between text-sm">
-          <span className="text-muted">
-            Treinos de{' '}
-            {deChave(diaSel).toLocaleDateString('pt-BR', {
-              weekday: 'long',
-              day: '2-digit',
-              month: 'long',
-            })}
-          </span>
-          <button onClick={() => setDiaSel(null)} className="font-medium text-accent">
-            Ver todos
-          </button>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <div className="mb-5 lg:sticky lg:top-6 lg:mb-0">
+          <Calendario
+            dias={dias}
+            selecionado={diaSel && dias.has(diaSel) ? diaSel : null}
+            onSelecionar={setDiaSel}
+          />
         </div>
-      )}
 
-      {!diaSel && resumo.length > 0 && (
-        <div className="mb-5 flex flex-wrap gap-2">
-          {resumo.map(([fichaId, r]) => (
-            <div
-              key={fichaId}
-              className="flex items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-white/10"
-            >
-              <span className="flex size-6 items-center justify-center rounded-md bg-accent text-xs font-extrabold text-bg">
-                {fichaId}
+        <div>
+          {diaSel && dias.has(diaSel) && (
+            <div className="mb-3 flex items-center justify-between text-sm">
+              <span className="text-muted">
+                Treinos de{' '}
+                {deChave(diaSel).toLocaleDateString('pt-BR', {
+                  weekday: 'long',
+                  day: '2-digit',
+                  month: 'long',
+                })}
               </span>
-              <span className="font-medium">{r.count}×</span>
-              <span className="text-xs text-muted">
-                última {formatarData(r.ultima).split(',')[0]}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {sessoes.length === 0 ? (
-        <div className="rounded-2xl bg-card p-8 text-center text-muted">
-          Nenhum treino concluído ainda.
-          <br />
-          Bora treinar! 🏋️
-        </div>
-      ) : (
-        <ul className="space-y-3">
-          {lista.map((s) => (
-            <li
-              key={s.id}
-              className="flex items-center gap-3 rounded-2xl bg-card p-4"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-bold">{s.fichaNome}</p>
-                <p className="text-xs text-muted">
-                  {formatarData(s.data)}
-                  {s.origem && s.origem !== 'app' && (
-                    <span className="ml-2 rounded bg-cardalt px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
-                      {s.origem === 'api' ? 'API' : 'lançado'}
-                    </span>
-                  )}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-lg bg-cardalt px-3 py-1 text-sm font-medium text-accent">
-                {formatarDuracao(s.duracaoSeg)}
-              </span>
-              <button
-                onClick={() => void remover(s.id)}
-                disabled={ocupado}
-                aria-label="Apagar treino"
-                className="shrink-0 rounded-lg px-2 py-2 text-lg text-muted disabled:opacity-50 active:scale-90"
-              >
-                🗑️
+              <button onClick={() => setDiaSel(null)} className="font-medium text-accent">
+                Ver todos
               </button>
-            </li>
-          ))}
-        </ul>
-      )}
+            </div>
+          )}
+
+          {!diaSel && resumo.length > 0 && (
+            <div className="mb-5 flex flex-wrap gap-2">
+              {resumo.map(([fichaId, r]) => (
+                <div
+                  key={fichaId}
+                  className="flex items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm ring-1 ring-white/10"
+                >
+                  <span className="flex size-6 items-center justify-center rounded-md bg-accent text-xs font-extrabold text-bg">
+                    {fichaId}
+                  </span>
+                  <span className="font-medium">{r.count}×</span>
+                  <span className="text-xs text-muted">
+                    última {formatarData(r.ultima).split(',')[0]}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {sessoes.length === 0 ? (
+            <div className="rounded-2xl bg-card p-8 text-center text-muted">
+              Nenhum treino concluído ainda.
+              <br />
+              Bora treinar! 🏋️
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {lista.map((s) => (
+                <li
+                  key={s.id}
+                  className="flex items-center gap-3 rounded-2xl bg-card p-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-bold">{s.fichaNome}</p>
+                    <p className="text-xs text-muted">
+                      {formatarData(s.data)}
+                      {s.origem && s.origem !== 'app' && (
+                        <span className="ml-2 rounded bg-cardalt px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
+                          {s.origem === 'api' ? 'API' : 'lançado'}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-lg bg-cardalt px-3 py-1 text-sm font-medium text-accent">
+                    {formatarDuracao(s.duracaoSeg)}
+                  </span>
+                  <button
+                    onClick={() => void remover(s.id)}
+                    disabled={ocupado}
+                    aria-label="Apagar treino"
+                    className="shrink-0 rounded-lg px-2 py-2 text-lg text-muted disabled:opacity-50 active:scale-90"
+                  >
+                    🗑️
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
 
       {lancando && (
         <LancarTreino diaInicial={diaSel} onFechar={() => setLancando(false)} />

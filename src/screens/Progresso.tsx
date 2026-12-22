@@ -317,9 +317,9 @@ function EditorMetas({
     'min-h-11 w-full rounded-xl bg-cardalt px-3 text-base outline-none ring-1 ring-white/10 focus:ring-accent'
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end bg-black/70" onClick={onFechar}>
+    <div className="fixed inset-0 z-30 flex items-end bg-black/70 lg:items-center lg:p-6" onClick={onFechar}>
       <div
-        className="mx-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-card p-5 pb-8"
+        className="mx-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-card p-5 pb-8"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
