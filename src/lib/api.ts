@@ -146,3 +146,13 @@ export const getImagensExercicios = (nomes: string[]) =>
 
 // Gera o plano via Claude (perfil é lido do servidor) e já persiste.
 export const gerarPlano = () => req<Plano>('/api/gerar-plano', { method: 'POST' })
+
+// ---- Notícias (lidas durante o intervalo) ----
+export type Noticia = {
+  id: string
+  titulo: string
+  resumo: string
+  fonte: string
+  publicadoEm: string | null
+}
+export const getNoticias = () => req<Noticia[]>('/api/noticias')
