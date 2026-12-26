@@ -107,6 +107,27 @@ const statements = [
      n int not null default 0,
      primary key (token_id, janela)
    )`,
+  // Apple Watch / app Saúde: métricas, data do peso, escopo do token, pareamento.
+  `alter table workout_sessions add column if not exists calorias int`,
+  `alter table workout_sessions add column if not exists fc_media int`,
+  `alter table workout_sessions add column if not exists fc_max int`,
+  `alter table workout_sessions add column if not exists metricas_id uuid`,
+  `alter table profiles
+     add column if not exists peso_em timestamptz not null default now()`,
+  `alter table api_tokens add column if not exists escopo text not null default 'api'`,
+  `create table if not exists pair_codes (
+     user_id uuid references users(id) on delete cascade,
+     escopo text not null,
+     hash text unique not null,
+     expira_em timestamptz not null,
+     primary key (user_id, escopo)
+   )`,
+  `create table if not exists pair_rate (
+     chave text not null,
+     janela timestamptz not null,
+     n int not null default 0,
+     primary key (chave, janela)
+   )`,
 ]
 
 try {

@@ -59,6 +59,33 @@ export function garantirTabelas(): Promise<void> {
       n int not null default 0,
       primary key (token_id, janela)
     )`
+    // Apple Watch / app Saúde: métricas do treino. metricas_id = id do treino do
+    // Saúde de onde elas vieram, quando ele foi combinado com um já existente.
+    await sql`alter table workout_sessions add column if not exists calorias int`
+    await sql`alter table workout_sessions add column if not exists fc_media int`
+    await sql`alter table workout_sessions add column if not exists fc_max int`
+    await sql`alter table workout_sessions add column if not exists metricas_id uuid`
+    // Quando o peso foi medido/editado: uma medição antiga não sobrescreve uma
+    // edição mais nova. Perfis já existentes ficam com a data desta migração.
+    await sql`alter table profiles
+      add column if not exists peso_em timestamptz not null default now()`
+    // Escopo do token: api (pessoal) | watch | saude (criados por pareamento).
+    await sql`alter table api_tokens
+      add column if not exists escopo text not null default 'api'`
+    // Códigos de pareamento de uso único (só o hash) e tentativas por minuto.
+    await sql`create table if not exists pair_codes (
+      user_id uuid references users(id) on delete cascade,
+      escopo text not null,
+      hash text unique not null,
+      expira_em timestamptz not null,
+      primary key (user_id, escopo)
+    )`
+    await sql`create table if not exists pair_rate (
+      chave text not null,
+      janela timestamptz not null,
+      n int not null default 0,
+      primary key (chave, janela)
+    )`
   })().catch((e) => {
     pronto = null
     throw e

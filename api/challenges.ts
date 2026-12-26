@@ -6,8 +6,8 @@ import { garantirTabelas } from './_schema.js'
 import type { DesafioDetalhe, DesafioResumo } from '../src/types'
 
 // Desafios em grupo (estilo GymRats): cada dia com treino feito no app entre
-// início e fim (inclusive) vale 1 check-in. Treinos lançados à mão ou pela API
-// não contam (evita encher o ranking com treinos retroativos). Os dias são contados no fuso de
+// início e fim (inclusive) vale 1 check-in (app web ou Apple Watch). Treinos
+// lançados à mão, pela API ou importados do app Saúde não contam (evita encher o ranking com treinos retroativos). Os dias são contados no fuso de
 // Brasília, igual ao app.
 const TZ = 'America/Sao_Paulo'
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // sem 0/O/1/I
@@ -65,10 +65,17 @@ async function detalhar(userId: string, id: string): Promise<DesafioDetalhe> {
     sql`
       select m.user_id, coalesce(nullif(p.nome, ''), 'Atleta') as nome,
         count(distinct (s.data at time zone ${TZ})::date) as dias,
-        coalesce(sum(s.duracao_seg), 0) as segundos
+        -- Une os intervalos (data = fim do treino): o mesmo treino gravado no
+        -- celular e no relógio não soma tempo em dobro.
+        coalesce((
+          select round(sum(extract(epoch from upper(i) - lower(i))))
+          from unnest(range_agg(tstzrange(
+            s.data - make_interval(secs => s.duracao_seg), s.data))) as i
+        ), 0) as segundos
       from challenge_members m
       left join profiles p on p.user_id = m.user_id
-      left join workout_sessions s on s.user_id = m.user_id and s.origem = 'app'
+      left join workout_sessions s on s.user_id = m.user_id
+        and s.origem in ('app', 'watch')
         and (s.data at time zone ${TZ})::date between ${c.inicio}::date and ${c.fim}::date
       where m.challenge_id = ${id}
       group by m.user_id, p.nome
@@ -79,7 +86,7 @@ async function detalhar(userId: string, id: string): Promise<DesafioDetalhe> {
       from workout_sessions s
       join challenge_members m on m.user_id = s.user_id and m.challenge_id = ${id}
       left join profiles p on p.user_id = s.user_id
-      where s.origem = 'app'
+      where s.origem in ('app', 'watch')
         and (s.data at time zone ${TZ})::date between ${c.inicio}::date and ${c.fim}::date
       order by s.data desc
       limit 40`,

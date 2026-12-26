@@ -4,6 +4,13 @@ import Calendario from '../components/Calendario'
 import LancarTreino from '../components/LancarTreino'
 import { chaveDia, deChave, diasTreinados } from '../lib/datas'
 
+const ROTULO_ORIGEM = {
+  manual: 'lançado',
+  api: 'API',
+  watch: 'Apple Watch',
+  saude: 'Saúde',
+} as const
+
 function formatarData(iso: string): string {
   return new Date(iso).toLocaleString('pt-BR', {
     day: '2-digit',
@@ -152,7 +159,7 @@ export default function Historico() {
                       {formatarData(s.data)}
                       {s.origem && s.origem !== 'app' && (
                         <span className="ml-2 rounded bg-cardalt px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
-                          {s.origem === 'api' ? 'API' : 'lançado'}
+                          {ROTULO_ORIGEM[s.origem]}
                         </span>
                       )}
                     </p>

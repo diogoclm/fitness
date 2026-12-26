@@ -45,9 +45,13 @@ export interface PlanoArquivado extends Plano {
 // nome do exercício -> URLs das fotos (posição inicial/final) ou null se não há foto.
 export type ImagensExercicios = Record<string, string[] | null>
 
-// De onde veio o treino: feito no app, lançado à mão ou enviado pela API.
-// Só treinos 'app' contam nos desafios.
-export type OrigemSessao = 'app' | 'manual' | 'api'
+// De onde veio o treino: feito no app, no Apple Watch, lançado à mão, enviado
+// pela API ou importado do app Saúde. Só 'app' e 'watch' contam nos desafios.
+export type OrigemSessao = 'app' | 'manual' | 'api' | 'watch' | 'saude'
+
+// O que um token pode fazer. 'api' é o token pessoal; 'watch' e 'saude' são
+// criados pelo pareamento dos apps da Apple e definem a origem dos treinos.
+export type EscopoToken = 'api' | 'watch' | 'saude'
 
 export interface Sessao {
   id: string
@@ -56,6 +60,10 @@ export interface Sessao {
   data: string // ISO date
   duracaoSeg: number
   origem?: OrigemSessao
+  // Métricas opcionais (Apple Watch / app Saúde)
+  calorias?: number | null // kcal
+  fcMedia?: number | null // bpm
+  fcMax?: number | null // bpm
 }
 
 // Token pessoal de API (o valor completo só aparece uma vez, ao criar).
@@ -63,6 +71,7 @@ export interface TokenApi {
   id: string
   nome: string
   prefixo: string
+  escopo: EscopoToken
   criadoEm: string
   ultimoUso: string | null
 }

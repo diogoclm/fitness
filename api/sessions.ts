@@ -21,7 +21,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (req.method === 'GET') {
       const rows = await sql`
-        select id, ficha_id, ficha_nome, data, duracao_seg, origem, external_id
+        select id, ficha_id, ficha_nome, data, duracao_seg, origem, external_id,
+          calorias, fc_media, fc_max
         from workout_sessions where user_id = ${userId}
         order by data desc`
       res.status(200).json(

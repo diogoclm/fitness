@@ -31,6 +31,18 @@ export interface SessaoEntrada {
   fichaId: string
   fichaNome: string
   externalId: string | null
+  calorias: number | null
+  fcMedia: number | null
+  fcMax: number | null
+}
+
+// Métrica opcional: ausente vira null; fora da faixa é erro.
+function metrica(v: unknown, nome: string, min: number, max: number, pre: string) {
+  if (v == null) return null
+  const n = typeof v === 'number' ? Math.round(v) : NaN
+  if (!(n >= min && n <= max))
+    throw new ErroEntrada(`${pre}"${nome}" deve ser um número entre ${min} e ${max}.`)
+  return n
 }
 
 export function validarSessao(raw: unknown, i?: number): SessaoEntrada {
@@ -62,33 +74,120 @@ export function validarSessao(raw: unknown, i?: number): SessaoEntrada {
     fichaId: texto(o.fichaId, 2).toUpperCase(),
     fichaNome,
     externalId,
+    calorias: metrica(o.calorias, 'calorias', 0, 20_000, pre),
+    fcMedia: metrica(o.fcMedia, 'fcMedia', 20, 250, pre),
+    fcMax: metrica(o.fcMax, 'fcMax', 20, 250, pre),
   }
 }
 
-// Grava vários treinos num único insert. Repetidos (mesmo id, ou mesmo
-// externalId vindo da mesma origem) são ignorados. Retorna os ids gravados.
+export interface ResultadoInsercao {
+  ids: string[] // treinos criados
+  combinadas: number // treinos do Saúde que já existiam no FitAI
+}
+
+// Grava vários treinos num único comando. Repetidos (mesmo id, ou mesmo
+// externalId vindo da mesma origem) são ignorados.
+//
+// O app Saúde é fonte secundária: o mesmo treino pode ter sido feito também no
+// FitAI. Dois treinos são "o mesmo" quando se sobrepõem em pelo menos metade do
+// mais curto. Nesse caso fica só o do FitAI, com as métricas do Saúde — não
+// importa qual dos dois chegou primeiro.
+// Início do treino: em 'manual' e 'api', "data" é o começo; nas demais, o fim.
 export async function inserirSessoes(
   userId: string,
   origem: OrigemSessao,
   lista: SessaoEntrada[],
-): Promise<string[]> {
-  if (!lista.length) return []
-  const rows = await sql`
-    insert into workout_sessions
-      (id, user_id, ficha_id, ficha_nome, data, duracao_seg, origem, external_id)
-    select x.id::uuid, ${userId}::uuid, x.ficha_id, x.ficha_nome,
-      x.data::timestamptz, x.duracao_seg, ${origem}, x.external_id
-    from unnest(
-      ${lista.map((s) => s.id)}::text[],
-      ${lista.map((s) => s.fichaId)}::text[],
-      ${lista.map((s) => s.fichaNome)}::text[],
-      ${lista.map((s) => s.data)}::text[],
-      ${lista.map((s) => s.duracaoSeg)}::int[],
-      ${lista.map((s) => s.externalId)}::text[]
-    ) as x(id, ficha_id, ficha_nome, data, duracao_seg, external_id)
-    on conflict do nothing
-    returning id`
-  return rows.map((r) => r.id as string)
+): Promise<ResultadoInsercao> {
+  if (!lista.length) return { ids: [], combinadas: 0 }
+  const col = <K extends keyof SessaoEntrada>(k: K) => lista.map((s) => s[k])
+  const saude = origem === 'saude'
+  const [r] = await sql`
+    with entrada as (
+      select x.id::uuid as id, x.ficha_id, x.ficha_nome, x.data::timestamptz as data,
+        x.duracao_seg, x.external_id, x.calorias, x.fc_media, x.fc_max,
+        x.data::timestamptz - make_interval(secs =>
+          case when ${origem}::text in ('manual', 'api') then 0 else x.duracao_seg end) as ini
+      from unnest(
+        ${col('id')}::text[], ${col('fichaId')}::text[], ${col('fichaNome')}::text[],
+        ${col('data')}::text[], ${col('duracaoSeg')}::int[], ${col('externalId')}::text[],
+        ${col('calorias')}::int[], ${col('fcMedia')}::int[], ${col('fcMax')}::int[]
+      ) as x(id, ficha_id, ficha_nome, data, duracao_seg, external_id,
+        calorias, fc_media, fc_max)
+    ), atuais as (
+      select s.id, s.duracao_seg, s.calorias, s.fc_media, s.fc_max, s.metricas_id,
+        s.data - make_interval(secs =>
+          case when s.origem in ('manual', 'api') then 0 else s.duracao_seg end) as ini
+      from workout_sessions s
+      where s.user_id = ${userId}::uuid
+        and (s.origem = 'saude') <> ${saude}::boolean
+        and s.data between (select min(data) from entrada) - interval '12 hours'
+                       and (select max(data) from entrada) + interval '12 hours'
+    ), sobrepostos as (
+      select e.id as entrada_id, a.id as atual_id, v.seg,
+        case when ${saude}::boolean then e.id else a.id end as saude_id
+      from entrada e
+      join atuais a on true
+      cross join lateral (
+        select extract(epoch from
+          least(e.ini + make_interval(secs => e.duracao_seg),
+                a.ini + make_interval(secs => a.duracao_seg))
+          - greatest(e.ini, a.ini)) as seg
+      ) v
+      where v.seg > 0 and v.seg >= 0.5 * least(e.duracao_seg, a.duracao_seg)
+    ), pares as (
+      -- No máximo um treino do FitAI para cada treino do Saúde.
+      select distinct on (saude_id) entrada_id, atual_id
+      from sobrepostos
+      order by saude_id, seg desc
+    ), ja_combinados as (
+      select e.id from entrada e
+      where ${saude}::boolean and (
+        exists (select 1 from pares p where p.entrada_id = e.id)
+        or exists (select 1 from workout_sessions s
+          where s.user_id = ${userId}::uuid and s.metricas_id = e.id))
+    ), metricas as (
+      -- Treino novo do FitAI que assume o lugar de um do Saúde.
+      select distinct on (p.entrada_id) p.entrada_id, a.*
+      from pares p join atuais a on a.id = p.atual_id
+      where not ${saude}::boolean
+      order by p.entrada_id, a.duracao_seg desc
+    ), novos as (
+      insert into workout_sessions
+        (id, user_id, ficha_id, ficha_nome, data, duracao_seg, origem, external_id,
+         calorias, fc_media, fc_max, metricas_id)
+      select e.id, ${userId}::uuid, e.ficha_id, e.ficha_nome, e.data, e.duracao_seg,
+        ${origem}::text, e.external_id,
+        case when t.proprias then e.calorias else m.calorias end,
+        case when t.proprias then e.fc_media else m.fc_media end,
+        case when t.proprias then e.fc_max else m.fc_max end,
+        case when t.proprias then null else m.id end
+      from entrada e
+      left join metricas m on m.entrada_id = e.id
+      cross join lateral (
+        select num_nonnulls(e.calorias, e.fc_media, e.fc_max) > 0 as proprias
+      ) t
+      where e.id not in (select id from ja_combinados)
+      on conflict do nothing
+      returning id
+    ), substituidos as (
+      delete from workout_sessions s
+      using pares p join novos n on n.id = p.entrada_id
+      where not ${saude}::boolean and s.id = p.atual_id
+    ), completados as (
+      -- Treino do Saúde que chega depois: completa o que já existe, sem
+      -- mexer em métricas que o treino já tenha.
+      update workout_sessions s
+      set calorias = e.calorias, fc_media = e.fc_media, fc_max = e.fc_max,
+        metricas_id = e.id
+      from pares p join entrada e on e.id = p.entrada_id
+      where ${saude}::boolean and s.id = p.atual_id
+        and num_nonnulls(e.calorias, e.fc_media, e.fc_max) > 0
+        and (s.metricas_id = e.id
+          or num_nonnulls(s.calorias, s.fc_media, s.fc_max, s.metricas_id) = 0)
+    )
+    select array(select id::text from novos) as ids,
+      (select count(*) from ja_combinados) as combinadas`
+  return { ids: r.ids as string[], combinadas: Number(r.combinadas) }
 }
 
 export function linhaParaSessao(r: Record<string, unknown>): Sessao & {
@@ -102,6 +201,9 @@ export function linhaParaSessao(r: Record<string, unknown>): Sessao & {
     duracaoSeg: r.duracao_seg as number,
     origem: (r.origem as OrigemSessao | null) ?? 'app',
     externalId: (r.external_id as string | null) ?? null,
+    calorias: (r.calorias as number | null) ?? null,
+    fcMedia: (r.fc_media as number | null) ?? null,
+    fcMax: (r.fc_max as number | null) ?? null,
   }
 }
 

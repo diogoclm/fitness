@@ -59,7 +59,9 @@ requisições/minuto por token. Sem CORS (não é para ser chamada de outros sit
 
 | Método | Rota | O que faz |
 | --- | --- | --- |
+| POST | `/api/v1/pair` | troca um código de pareamento por um token (única rota sem token) |
 | GET | `/api/v1/me` | conta e perfil |
+| PUT | `/api/v1/me/peso` | `{ peso, medidoEm }`; só vale se for mais novo que o peso atual |
 | GET | `/api/v1/sessions?de=&ate=&limite=` | lista treinos |
 | POST | `/api/v1/sessions` | lança 1 treino ou lote (até 500); `externalId` evita duplicar |
 | DELETE | `/api/v1/sessions/{id}` | apaga um treino |
@@ -69,6 +71,27 @@ requisições/minuto por token. Sem CORS (não é para ser chamada de outros sit
 
 Tudo roda numa única função (`api/v1.ts`); o `vercel.json` reescreve `/api/v1/<rota>` para
 `/api/v1?rota=<rota>`. Exemplos prontos em `curl` ficam na própria tela do app.
+
+### Apple Watch e app Saúde
+
+Base para os apps nativos (ainda não existem neste repositório):
+
+1. No app web, com a sessão do usuário: `POST /api/tokens`
+   `{ "acao": "parear", "escopo": "watch" | "saude" }` devolve `{ codigo, expiraEm }`.
+   O código tem 8 caracteres, vale 10 minutos e só funciona uma vez.
+2. No aparelho: `POST /api/v1/pair` `{ codigo, nome? }` devolve `{ token, escopo }`.
+   Limite de 10 tentativas por minuto por IP.
+
+O escopo do token define a origem dos treinos. Treinos `watch` contam nos desafios; `saude`,
+não. Esses tokens só apagam treinos da própria origem e não importam planos.
+
+- **Treinos** aceitam `calorias`, `fcMedia` e `fcMax` (opcionais). Para `watch` e `saude`,
+  `data` é o **fim** do treino; em `manual` e `api`, o começo.
+- **Sem duplicar:** use o UUID do `HKWorkout` como `id`. Um treino do Saúde que se sobrepõe a
+  um do FitAI (metade do mais curto ou mais) é combinado com ele, em qualquer ordem de
+  chegada: fica o do FitAI, com as métricas do Saúde. A resposta conta esses em `combinadas`.
+- **Exclusão:** `DELETE /api/v1/sessions/{UUID do HKWorkout}` apaga o treino importado ou, se
+  ele foi combinado, remove só as métricas.
 
 ## Stack
 

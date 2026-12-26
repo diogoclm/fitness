@@ -181,7 +181,7 @@ export default function ApiIntegracoes() {
      "duracaoSeg": 1800, "externalId": "planilha-43"}
   ]'`}</Codigo>
           <p className="text-xs text-muted">
-            Resposta: <code>{'{ "criadas": 2, "ignoradas": 0, "ids": [...] }'}</code>.
+            Resposta: <code>{'{ "criadas": 2, "combinadas": 0, "ignoradas": 0, "ids": [...] }'}</code>.
             Treinos enviados pela API contam no calendário, nas metas e nas estrelas, mas
             não nos desafios.
           </p>
