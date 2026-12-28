@@ -1,6 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { sql } from '../_db.js'
-import { assinarToken, cookieSessao, hashSenha } from '../_auth.js'
+import {
+  SENHA_MIN,
+  assinarToken,
+  cookieSessao,
+  emailValido,
+  hashSenha,
+  normalizarEmail,
+} from '../_auth.js'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -12,14 +19,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       email?: string
       senha?: string
     }
-    const emailNorm = (email ?? '').trim().toLowerCase()
+    const emailNorm = normalizarEmail(email)
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNorm)) {
+    if (!emailValido(emailNorm)) {
       res.status(400).json({ error: 'E-mail inválido.' })
       return
     }
-    if (!senha || senha.length < 8) {
-      res.status(400).json({ error: 'A senha deve ter ao menos 8 caracteres.' })
+    if (!senha || senha.length < SENHA_MIN) {
+      res.status(400).json({ error: `A senha deve ter ao menos ${SENHA_MIN} caracteres.` })
       return
     }
 
@@ -38,7 +45,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const token = await assinarToken(userId)
     res.setHeader('Set-Cookie', cookieSessao(token))
-    res.status(200).json({ email: emailNorm })
+    res.status(200).json({ id: userId, email: emailNorm, admin: false })
   } catch (e) {
     res.status(500).json({
       error: e instanceof Error ? e.message : 'Erro ao cadastrar.',

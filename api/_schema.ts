@@ -86,6 +86,21 @@ export function garantirTabelas(): Promise<void> {
       n int not null default 0,
       primary key (chave, janela)
     )`
+    // Administração: quem é admin e o consumo de IA de cada usuário.
+    await sql`alter table users add column if not exists admin boolean not null default false`
+    await sql`create table if not exists ai_usage (
+      id bigint generated always as identity primary key,
+      user_id uuid references users(id) on delete set null,
+      operacao text not null,
+      modelo text not null,
+      tokens_entrada int not null,
+      tokens_saida int not null,
+      tokens_cache_escrita int not null default 0,
+      tokens_cache_leitura int not null default 0,
+      custo_usd numeric(12,6) not null,
+      criado_em timestamptz not null default now()
+    )`
+    await sql`create index if not exists ai_usage_user_idx on ai_usage (user_id, criado_em)`
   })().catch((e) => {
     pronto = null
     throw e

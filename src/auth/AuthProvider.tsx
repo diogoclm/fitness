@@ -18,6 +18,7 @@ interface Ctx {
   login: (email: string, senha: string) => Promise<void>
   register: (email: string, senha: string) => Promise<void>
   logout: () => Promise<void>
+  recarregarConta: () => Promise<void>
   salvarProfile: (p: User) => Promise<void>
   gerarNovoPlano: () => Promise<void>
   salvarPlano: (p: Plano) => Promise<void>
@@ -105,6 +106,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout: async () => {
       await api.logout().catch(() => {})
       limpar()
+    },
+    // Depois de o admin editar a própria conta.
+    recarregarConta: async () => {
+      setUser(await api.me())
+      setProfile(await api.getProfile())
     },
     salvarProfile: async (p) => {
       await api.saveProfile(p)

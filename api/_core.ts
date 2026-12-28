@@ -1,6 +1,7 @@
 // Lógica de geração do plano que roda NO SERVIDOR (serverless).
 // A chave da API nunca chega ao navegador.
 import Anthropic from '@anthropic-ai/sdk'
+import { registrarUso } from './_uso.js'
 import type { Plano, User } from '../src/types'
 
 export const MODEL = 'claude-sonnet-4-6'
@@ -83,6 +84,7 @@ function montarPrompt(user: User, anterior?: Plano['fichas']): string {
 }
 
 export async function gerarPlanoCore(
+  userId: string,
   user: User,
   apiKey: string,
   semanas = 6,
@@ -97,6 +99,7 @@ export async function gerarPlanoCore(
     messages: [{ role: 'user', content: montarPrompt(user, anterior) }],
     output_config: { format: { type: 'json_schema', schema } },
   })
+  await registrarUso(userId, 'gerar-plano', response.usage)
 
   const bloco = response.content.find((b) => b.type === 'text')
   if (!bloco || bloco.type !== 'text') {

@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import admin from './_rotas-auth/admin.js'
 import login from './_rotas-auth/login.js'
 import logout from './_rotas-auth/logout.js'
 import me from './_rotas-auth/me.js'
@@ -8,6 +9,7 @@ import register from './_rotas-auth/register.js'
 // máximo 12 funções por deploy). O vercel.json reescreve
 // /api/auth/<acao> para /api/auth?acao=<acao>; em dev a ação vem da URL.
 const ACOES: Record<string, (req: VercelRequest, res: VercelResponse) => unknown> = {
+  admin,
   login,
   logout,
   me,

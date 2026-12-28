@@ -5,6 +5,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { CATALOGO } from './_catalogo-exercicios.js'
 import { MODEL } from './_core.js'
+import { registrarUso } from './_uso.js'
 
 const CDN = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises'
 
@@ -70,6 +71,7 @@ const schema = {
 export async function casarExercicios(
   nomes: string[],
   apiKey: string,
+  userId: string,
 ): Promise<Map<string, string | null>> {
   const client = new Anthropic({ apiKey })
 
@@ -93,6 +95,7 @@ export async function casarExercicios(
     ],
     output_config: { format: { type: 'json_schema', schema } },
   })
+  await registrarUso(userId, 'fotos', response.usage)
 
   const bloco = response.content.find((b) => b.type === 'text')
   if (!bloco || bloco.type !== 'text') {

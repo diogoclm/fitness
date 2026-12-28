@@ -114,4 +114,37 @@ export interface DesafioDetalhe extends DesafioResumo {
 export interface AuthUser {
   id: string
   email: string
+  admin: boolean
+}
+
+// ---- Administração ----
+// Onde o app usa a Claude (cada chamada é registrada com o custo).
+export type OperacaoIA = 'gerar-plano' | 'converter-ficha' | 'fotos'
+
+export interface AdminUsuario {
+  id: string
+  email: string
+  nome: string | null // null = ainda não preencheu o perfil
+  admin: boolean
+  criadoEm: string | null
+  treinos: number
+  ultimoTreino: string | null
+  chamadasIA: number
+  custoMesUsd: number
+  custoTotalUsd: number
+}
+
+export interface AdminDetalhe {
+  id: string
+  email: string
+  admin: boolean
+  perfil: User | null
+  porOperacao: {
+    operacao: OperacaoIA
+    chamadas: number
+    tokensEntrada: number
+    tokensSaida: number
+    custoUsd: number
+  }[]
+  porMes: { mes: string; chamadas: number; custoUsd: number }[] // mes: AAAA-MM
 }

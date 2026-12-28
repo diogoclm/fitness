@@ -52,6 +52,15 @@ export default function Perfil() {
         🔑 API e integrações
       </button>
 
+      {user?.admin && (
+        <button
+          onClick={() => navigate('/admin')}
+          className="mt-3 min-h-12 w-full rounded-xl bg-card font-medium ring-1 ring-white/10 active:scale-[0.99]"
+        >
+          👥 Gerenciar usuários
+        </button>
+      )}
+
       <button
         onClick={() => void logout()}
         className="mt-3 min-h-12 w-full rounded-xl bg-card font-medium text-red-400 ring-1 ring-red-400/20 active:scale-[0.99]"

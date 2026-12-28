@@ -16,6 +16,8 @@ import Desafio from './screens/Desafio'
 import Convite from './screens/Convite'
 import ImportarPlano from './screens/ImportarPlano'
 import ApiIntegracoes from './screens/ApiIntegracoes'
+import Admin from './screens/Admin'
+import AdminUsuario from './screens/AdminUsuario'
 import { CONVITE_PENDENTE } from './lib/api'
 
 function Splash() {
@@ -38,6 +40,12 @@ function RequireProfile() {
   if (!user) return <Navigate to="/" replace />
   if (!profile) return <Navigate to="/onboarding" replace />
   return <Outlet />
+}
+
+// Só esconde as telas; quem protege os dados é a API (403).
+function RequireAdmin() {
+  const { user } = useAuth()
+  return user?.admin ? <Outlet /> : <Navigate to="/perfil" replace />
 }
 
 function Layout() {
@@ -98,6 +106,10 @@ export default function App() {
           <Route path="/desafios/:id" element={<Desafio />} />
           <Route path="/perfil" element={<Perfil />} />
           <Route path="/perfil/api" element={<ApiIntegracoes />} />
+          <Route element={<RequireAdmin />}>
+            <Route path="/admin" element={<Admin />} />
+            <Route path="/admin/:id" element={<AdminUsuario />} />
+          </Route>
         </Route>
         {/* Fora do Layout: telas sem bottom nav (barra de ações própria) */}
         <Route path="/plano/editar" element={<EditarPlano />} />

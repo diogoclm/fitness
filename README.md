@@ -93,6 +93,21 @@ não. Esses tokens só apagam treinos da própria origem e não importam planos.
 - **Exclusão:** `DELETE /api/v1/sessions/{UUID do HKWorkout}` apaga o treino importado ou, se
   ele foi combinado, remove só as métricas.
 
+## Administração
+
+Contas com `users.admin` veem **Perfil → Gerenciar usuários**: lista de contas com o gasto de
+IA de cada uma, edição de e-mail, senha e perfil. Para dar (ou tirar) o acesso, no banco do
+`DATABASE_URL`:
+
+```bash
+npm run admin -- email@exemplo.com            # torna admin
+npm run admin -- email@exemplo.com --remover  # tira o acesso
+```
+
+Cada chamada à Claude (gerar plano, importar ficha em texto, escolher fotos) grava tokens e
+custo em `ai_usage`. O custo é calculado com a tabela de preços de `api/_uso.ts`: ao trocar o
+modelo, atualize os preços lá. Rota: `/api/auth/admin` (403 para quem não é admin).
+
 ## Stack
 
 - React + Vite + TypeScript

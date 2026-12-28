@@ -37,7 +37,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method === 'POST') {
       const body = (req.body ?? {}) as Record<string, unknown>
       if (body.acao === 'converter') {
-        res.status(200).json({ fichas: await textoParaFichas(body.texto) })
+        res.status(200).json({ fichas: await textoParaFichas(body.texto, userId) })
         return
       }
       if (body.acao === 'importar') {

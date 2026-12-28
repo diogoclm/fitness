@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { sql } from './_db.js'
 import { lerSessao } from './_auth.js'
 import { garantirTabelas } from './_schema.js'
+import { gravarPerfil } from './_dados.js'
 import type { User } from '../src/types'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -28,15 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         res.status(400).json({ error: 'Dados do perfil inválidos.' })
         return
       }
-      await sql`
-        insert into profiles (user_id, nome, idade, peso, altura, sexo, anamnese, meta)
-        values (${userId}, ${p.nome}, ${p.idade}, ${p.peso}, ${p.altura}, ${p.sexo}, ${p.anamnese}, ${p.meta})
-        on conflict (user_id) do update set
-          peso_em = case when profiles.peso is distinct from excluded.peso
-            then now() else profiles.peso_em end,
-          nome = excluded.nome, idade = excluded.idade, peso = excluded.peso,
-          altura = excluded.altura, sexo = excluded.sexo,
-          anamnese = excluded.anamnese, meta = excluded.meta`
+      await gravarPerfil(userId, p)
       res.status(200).json({ ok: true })
       return
     }

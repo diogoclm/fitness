@@ -1,4 +1,6 @@
 import type {
+  AdminDetalhe,
+  AdminUsuario,
   AuthUser,
   Ficha,
   TokenApi,
@@ -66,6 +68,19 @@ export const login = (email: string, senha: string) =>
 export const logout = () => req<{ ok: true }>('/api/auth/logout', { method: 'POST' })
 
 export const me = () => req<AuthUser>('/api/auth/me')
+
+// ---- Administração (só contas admin) ----
+export const getUsuarios = () => req<AdminUsuario[]>('/api/auth/admin')
+export const getUsuario = (id: string) =>
+  req<AdminDetalhe>(`/api/auth/admin?id=${encodeURIComponent(id)}`)
+export const editarUsuario = (
+  id: string,
+  dados: { email?: string; senha?: string; perfil?: User },
+) =>
+  req<{ ok: true }>(`/api/auth/admin?id=${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(dados),
+  })
 
 // ---- Dados ----
 export const getProfile = () => req<User | null>('/api/profile')

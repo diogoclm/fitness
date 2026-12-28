@@ -176,7 +176,7 @@ async function listarPlanos(userId: string) {
 
 async function criarPlano(userId: string, req: VercelRequest) {
   const b = corpo(req)
-  const fichas = await fichasDaEntrada(b)
+  const fichas = await fichasDaEntrada(b, userId)
   const plano = await importarPlano(userId, {
     fichas,
     geradoEm: b.geradoEm,

@@ -22,6 +22,11 @@ export function conferirSenha(senha: string, hash: string): Promise<boolean> {
   return bcrypt.compare(senha, hash)
 }
 
+// ---- E-mail e senha (cadastro e edição pelo admin) ----
+export const normalizarEmail = (v: unknown) => String(v ?? '').trim().toLowerCase()
+export const emailValido = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+export const SENHA_MIN = 8
+
 // ---- Token (JWT) ----
 export async function assinarToken(userId: string): Promise<string> {
   return new SignJWT({ sub: userId })

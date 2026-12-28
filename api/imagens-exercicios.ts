@@ -59,7 +59,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (faltam.length > 0 && apiKey) {
       try {
         const nomesFaltam = faltam.map((c) => chaves.get(c)!)
-        const casados = await casarExercicios(nomesFaltam, apiKey)
+        const casados = await casarExercicios(nomesFaltam, apiKey, userId)
         const ids = faltam.map((c) => casados.get(c) ?? null)
         faltam.forEach((c, i) => porChave.set(c, ids[i]))
         await sql`

@@ -47,6 +47,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Passa o plano atual para a Claude variar os exercícios em vez de
     // repetir praticamente a mesma ficha (o prompt seria idêntico).
     const plano = await gerarPlanoCore(
+      userId,
       user,
       apiKey,
       semanas,
