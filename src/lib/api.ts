@@ -154,5 +154,9 @@ export type Noticia = {
   resumo: string
   fonte: string
   publicadoEm: string | null
+  temTexto: boolean
 }
+export type ParagrafoNoticia = { texto: string; titulo?: boolean }
 export const getNoticias = () => req<Noticia[]>('/api/noticias')
+export const getTextoNoticia = (id: string) =>
+  req<{ paragrafos: ParagrafoNoticia[] }>(`/api/noticias?id=${encodeURIComponent(id)}`)
