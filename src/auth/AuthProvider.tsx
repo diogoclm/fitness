@@ -119,7 +119,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     gerarNovoPlano: async (aoRevisar) => {
       await api.montarPlano()
       aoRevisar()
-      const r = await api.revisarPlano()
+      // O rascunho fica no servidor: se a revisão falhar, repete só ela.
+      const r = await api.revisarPlano().catch(() => api.revisarPlano())
       if (r.liberado) setPlan(r.plano)
       return r
     },

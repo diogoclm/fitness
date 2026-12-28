@@ -57,6 +57,9 @@ const schemaTecnico = {
 const schemaMedico = {
   type: 'object',
   properties: {
+    // Raciocínio curto antes do parecer (não é exibido). Substitui o "thinking",
+    // que não tem teto de tamanho e às vezes passava dos 60 s da função.
+    analise: { type: 'string' },
     liberacao: { type: 'string', enum: ['liberado', 'avaliar_antes', 'nao_liberado'] },
     resumo: { type: 'string' },
     alertas: { type: 'array', items: { type: 'string' } },
@@ -79,7 +82,7 @@ const schemaMedico = {
       items: { type: 'string', enum: Object.keys(EVIDENCIAS_SEGURANCA) },
     },
   },
-  required: ['liberacao', 'resumo', 'alertas', 'trocas', 'fontes'],
+  required: ['analise', 'liberacao', 'resumo', 'alertas', 'trocas', 'fontes'],
   additionalProperties: false,
 } as const
 
@@ -170,7 +173,10 @@ der, sem repetir outro exercício da mesma ficha. Para só ajustar séries, ampl
 nome e mude o resto. Não faça troca que só acrescenta um cuidado já dito na dica. Nome sem parênteses;
 "dica" de até 15 palavras. "motivo": uma frase curta e simples ligando o risco à condição da pessoa.
 
-Fale com a pessoa ("você"). "resumo": até 50 palavras sobre o que você verificou e mudou, coerente com
+"analise": rascunho interno, até 100 palavras, em tópicos secos: condição da pessoa, liberação, e por
+ficha só as posições de risco com o porquê e o que entra no lugar. Não liste exercícios sem risco.
+
+Nos demais campos, fale com a pessoa ("você"). "resumo": até 50 palavras sobre o que você verificou e mudou, coerente com
 "trocas". "alertas": até 3 orientações curtas e específicas para esta pessoa (sinais para parar, quando
 procurar um médico); vazio se não houver nada específico. Não se apresente como médico.
 Em "nao_liberado", explique no resumo por que a pessoa precisa de avaliação antes, e se for urgente,
@@ -220,7 +226,7 @@ const listar = (fichas: Ficha[], detalhes: boolean) =>
 async function perguntar<T>(
   userId: string,
   operacao: OperacaoIA,
-  p: Pick<Anthropic.MessageCreateParamsNonStreaming, 'system' | 'output_config' | 'thinking'> & {
+  p: Pick<Anthropic.MessageCreateParamsNonStreaming, 'system' | 'output_config'> & {
     pedido: string
   },
 ): Promise<T> {
@@ -315,8 +321,7 @@ export async function revisarFichas(
 ): Promise<ResultadoRevisao> {
   const p = await perguntar<Parecer>(userId, 'revisao-medica', {
     system: SYSTEM_MEDICO,
-    thinking: { type: 'adaptive' },
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: schemaMedico } },
+    output_config: { format: { type: 'json_schema', schema: schemaMedico } },
     pedido: [
       descreverAluno(user, ctx),
       '',
