@@ -8,6 +8,7 @@ import type {
   DesafioResumo,
   MetaPeriodo,
   ImagensExercicios,
+  ResultadoGeracao,
   Plano,
   PlanoArquivado,
   Sessao,
@@ -159,8 +160,12 @@ export const getImagensExercicios = (nomes: string[]) =>
     body: JSON.stringify({ nomes }),
   })
 
-// Gera o plano via Claude (perfil é lido do servidor) e já persiste.
-export const gerarPlano = () => req<Plano>('/api/gerar-plano', { method: 'POST' })
+// Gera o plano em duas etapas (perfil é lido do servidor): o técnico monta as
+// fichas e o médico do esporte revisa. O plano só é salvo depois da revisão.
+const etapaPlano = <T>(etapa: 'montar' | 'revisar') =>
+  req<T>('/api/gerar-plano', { method: 'POST', body: JSON.stringify({ etapa }) })
+export const montarPlano = () => etapaPlano<{ ok: true }>('montar')
+export const revisarPlano = () => etapaPlano<ResultadoGeracao>('revisar')
 
 // ---- Notícias (lidas durante o intervalo) ----
 export type Noticia = {

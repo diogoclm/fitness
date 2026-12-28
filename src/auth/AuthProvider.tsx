@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { AuthUser, Plano, Sessao, User } from '../types'
+import type { AuthUser, Plano, ResultadoGeracao, Sessao, User } from '../types'
 import * as api from '../lib/api'
 
 interface Ctx {
@@ -20,7 +20,7 @@ interface Ctx {
   logout: () => Promise<void>
   recarregarConta: () => Promise<void>
   salvarProfile: (p: User) => Promise<void>
-  gerarNovoPlano: () => Promise<void>
+  gerarNovoPlano: (aoRevisar: () => void) => Promise<ResultadoGeracao>
   salvarPlano: (p: Plano) => Promise<void>
   recarregarPlano: () => Promise<void>
   adicionarSessao: (s: Sessao) => Promise<void>
@@ -116,13 +116,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.saveProfile(p)
       setProfile(p)
     },
-    gerarNovoPlano: async () => {
-      const novo = await api.gerarPlano()
-      setPlan(novo)
+    gerarNovoPlano: async (aoRevisar) => {
+      await api.montarPlano()
+      aoRevisar()
+      const r = await api.revisarPlano()
+      if (r.liberado) setPlan(r.plano)
+      return r
     },
     salvarPlano: async (p) => {
       await api.savePlan(p)
-      setPlan(p)
+      setPlan(await api.getPlan())
     },
     recarregarPlano: async () => {
       setPlan(await api.getPlan())

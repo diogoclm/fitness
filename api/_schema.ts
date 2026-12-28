@@ -101,6 +101,13 @@ export function garantirTabelas(): Promise<void> {
       criado_em timestamptz not null default now()
     )`
     await sql`create index if not exists ai_usage_user_idx on ai_usage (user_id, criado_em)`
+    // Parecer dos agentes sobre o plano atual e rascunho à espera da revisão.
+    await sql`alter table plans add column if not exists revisao jsonb`
+    await sql`create table if not exists plan_drafts (
+      user_id uuid primary key references users(id) on delete cascade,
+      rascunho jsonb not null,
+      criado_em timestamptz not null default now()
+    )`
   })().catch((e) => {
     pronto = null
     throw e

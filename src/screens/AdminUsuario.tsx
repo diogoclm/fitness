@@ -8,7 +8,8 @@ import type { AdminDetalhe, Meta, OperacaoIA, Sexo } from '../types'
 const METAS: Meta[] = ['Emagrecimento', 'Hipertrofia', 'Condicionamento', 'Saúde geral']
 const SEXOS: Sexo[] = ['Masculino', 'Feminino', 'Outro']
 const OPERACOES: Record<OperacaoIA, string> = {
-  'gerar-plano': 'Gerar plano',
+  'gerar-plano': 'Montar fichas',
+  'revisao-medica': 'Revisão de segurança',
   'converter-ficha': 'Importar ficha em texto',
   fotos: 'Escolher fotos dos exercícios',
 }

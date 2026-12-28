@@ -34,7 +34,29 @@ export interface Plano {
   fichas: Ficha[]
   geradoEm: string // ISO date
   semanas: number // duração sugerida do plano (rotação ABC) → define a validade
+  revisao?: RevisaoPlano | null // só em planos gerados pela IA
 }
+
+export interface FontePlano {
+  texto: string
+  url: string
+}
+
+// Parecer dos agentes: técnico (justificativa) e médico do esporte (o resto).
+export interface RevisaoPlano {
+  justificativa: string
+  resumo: string
+  avaliarAntes: boolean // passar por um médico antes de começar
+  alertas: string[]
+  trocas: { ficha: string; de: string; para: string; motivo: string }[]
+  fontes: FontePlano[]
+  editado?: boolean // fichas editadas à mão depois da revisão
+}
+
+// A revisão pode não liberar o treino (ex.: dor no peito sem avaliação).
+export type ResultadoGeracao =
+  | { liberado: true; plano: Plano }
+  | { liberado: false; resumo: string; alertas: string[]; fontes: FontePlano[] }
 
 // Plano arquivado (histórico de planos anteriores).
 export interface PlanoArquivado extends Plano {
@@ -119,7 +141,7 @@ export interface AuthUser {
 
 // ---- Administração ----
 // Onde o app usa a Claude (cada chamada é registrada com o custo).
-export type OperacaoIA = 'gerar-plano' | 'converter-ficha' | 'fotos'
+export type OperacaoIA = 'gerar-plano' | 'revisao-medica' | 'converter-ficha' | 'fotos'
 
 export interface AdminUsuario {
   id: string

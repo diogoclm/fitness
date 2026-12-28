@@ -285,7 +285,8 @@ export async function importarPlano(userId: string, p: ImportacaoPlano): Promise
       insert into plans (user_id, fichas, gerado_em, semanas)
       values (${userId}, ${fichasJson}::jsonb, ${plano.geradoEm}, ${plano.semanas})
       on conflict (user_id) do update set
-        fichas = excluded.fichas, gerado_em = excluded.gerado_em, semanas = excluded.semanas`
+        fichas = excluded.fichas, gerado_em = excluded.gerado_em, semanas = excluded.semanas,
+        revisao = null`
   } else {
     // "Arquivado" no fim da validade do plano (ou agora, se ainda valeria),
     // para que os planos antigos fiquem em ordem cronológica.

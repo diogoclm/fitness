@@ -143,6 +143,13 @@ const statements = [
      criado_em timestamptz not null default now()
    )`,
   `create index if not exists ai_usage_user_idx on ai_usage (user_id, criado_em)`,
+  // Parecer dos agentes sobre o plano atual e rascunho à espera da revisão.
+  `alter table plans add column if not exists revisao jsonb`,
+  `create table if not exists plan_drafts (
+     user_id uuid primary key references users(id) on delete cascade,
+     rascunho jsonb not null,
+     criado_em timestamptz not null default now()
+   )`,
 ]
 
 try {

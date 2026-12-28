@@ -11,7 +11,12 @@ sincronizam entre dispositivos.
 
 0. **Login / Cadastro** — email + senha.
 1. **Onboarding** — nome, idade, peso, altura, sexo, anamnese e meta.
-2. **Plano gerado** — 3 fichas (A, B, C) com 5–6 exercícios cada (séries, repetições, dica e foto), criadas pela Claude.
+2. **Plano gerado** — 3 fichas (A, B, C) com 5–6 exercícios cada (séries, repetições, dica e foto).
+   Dois agentes de IA trabalham em sequência: o **técnico** monta as fichas (divisão, qual grupo começa,
+   volume) com base em estudos publicados, e o **médico do esporte** confere cada exercício com a
+   anamnese, troca o que oferece risco e pode pedir avaliação antes de treinar. Se houver sinal de
+   alerta sem avaliação (ex.: dor no peito), nenhum plano é criado. A tela mostra o motivo das escolhas,
+   as trocas e os estudos. É análise de IA e não substitui consulta médica.
 3. **Execução do treino** — exercício atual em destaque com foto do movimento (alterna posição inicial/final), navegação anterior/próximo, timer de intervalo (60s, com −15s/+15s, beep e vibração) e "Finalizar Treino".
 4. **Histórico** — calendário mensal com os dias treinados (e a estrela de cada semana; tocar num dia filtra a lista) + lista dos treinos concluídos (data, ficha, duração).
 5. **Progresso** — dias de treino na semana, no mês e no ano, com metas; estrelas semanais
@@ -104,7 +109,7 @@ npm run admin -- email@exemplo.com            # torna admin
 npm run admin -- email@exemplo.com --remover  # tira o acesso
 ```
 
-Cada chamada à Claude (gerar plano, importar ficha em texto, escolher fotos) grava tokens e
+Cada chamada à Claude (montar fichas, revisão de segurança, importar ficha em texto, escolher fotos) grava tokens e
 custo em `ai_usage`. O custo é calculado com a tabela de preços de `api/_uso.ts`: ao trocar o
 modelo, atualize os preços lá. Rota: `/api/auth/admin` (403 para quem não é admin).
 
@@ -179,12 +184,13 @@ serverless functions em produção) lendo essas variáveis via `process.env`.
 
 ```
 api/
-  _core.ts         # lógica da geração (servidor) — chamada à Claude
+  _core.ts         # os dois agentes: técnico (monta) e médico do esporte (revisa)
+  _evidencias.ts   # estudos que embasam os agentes (achado + link)
   _db.ts           # conexão Postgres (Neon)
   _auth.ts         # hash de senha, JWT, cookies de sessão
   _imagens.ts      # casa nome do exercício com o free-exercise-db (via Claude)
   _catalogo-exercicios.ts  # catálogo enxuto do free-exercise-db (gerado)
-  gerar-plano.ts   # gera plano (exige sessão; lê perfil do banco; persiste)
+  gerar-plano.ts   # etapa 'montar' (rascunho) e 'revisar' (corrige e salva o plano)
   imagens-exercicios.ts    # POST fotos dos exercícios (cache em exercise_images)
   profile.ts       # GET/PUT perfil
   plan.ts          # GET/PUT plano

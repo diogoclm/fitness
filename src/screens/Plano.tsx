@@ -1,10 +1,17 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { Ficha, ImagensExercicios, Plano as PlanoType, Sessao } from '../types'
+import type {
+  Ficha,
+  ImagensExercicios,
+  Plano as PlanoType,
+  ResultadoGeracao,
+  Sessao,
+} from '../types'
 import { useAuth } from '../auth/AuthProvider'
 import ImagemExercicio from '../components/ImagemExercicio'
 import { useImagensExercicios } from '../hooks/useImagensExercicios'
 import { useDesktop } from '../hooks/useDesktop'
+import { NaoLiberado, ParecerPlano } from '../components/ParecerPlano'
 import LancarTreino from '../components/LancarTreino'
 import { DesafioAtivo, ResumoPeriodos, ResumoProgresso, SemanaAtual } from '../components/PainelInicio'
 
@@ -39,19 +46,21 @@ export default function Plano() {
   const { plan, sessions, gerarNovoPlano } = useAuth()
   const desktop = useDesktop()
   const [lancando, setLancando] = useState(false)
-  const [carregando, setCarregando] = useState(false)
+  const [etapa, setEtapa] = useState<'montar' | 'revisar' | null>(null)
+  const [negado, setNegado] = useState<Extract<ResultadoGeracao, { liberado: false }> | null>(null)
   const [erro, setErro] = useState('')
   const imagens = useImagensExercicios(plan?.fichas)
 
   async function gerar() {
-    setCarregando(true)
+    setEtapa('montar')
     setErro('')
     try {
-      await gerarNovoPlano()
+      const r = await gerarNovoPlano(() => setEtapa('revisar'))
+      setNegado(r.liberado ? null : r)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Erro ao gerar o plano.')
     } finally {
-      setCarregando(false)
+      setEtapa(null)
     }
   }
 
@@ -66,12 +75,30 @@ export default function Plano() {
     void gerar()
   }
 
-  if (carregando) {
+  if (etapa) {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-6 text-center">
         <div className="size-12 animate-spin rounded-full border-4 border-white/15 border-t-accent" />
-        <p className="text-muted">Gerando seu plano com IA…</p>
+        <ol className="space-y-1" aria-live="polite">
+          <li className={etapa === 'montar' ? 'text-white' : 'text-muted'}>
+            {etapa === 'montar' ? '1. Montando as fichas…' : '1. Fichas montadas ✓'}
+          </li>
+          <li className={etapa === 'revisar' ? 'text-white' : 'text-muted'}>
+            2. {etapa === 'revisar' ? 'Revisando a segurança…' : 'Revisão de segurança'}
+          </li>
+        </ol>
+        <p className="text-sm text-muted">Pode levar cerca de um minuto. Não feche esta tela.</p>
       </div>
+    )
+  }
+
+  if (negado) {
+    return (
+      <NaoLiberado
+        r={negado}
+        onFechar={() => setNegado(null)}
+        onEditarPerfil={() => navigate('/onboarding')}
+      />
     )
   }
 
@@ -193,6 +220,9 @@ export default function Plano() {
                 : `Faltam ${periodo.diasRestantes} dia(s) para renovar.`}
             </p>
           </div>
+
+          {erro && <p role="alert" className="mb-5 text-sm text-red-400">{erro}</p>}
+          {plan.revisao && <ParecerPlano r={plan.revisao} />}
 
           <div className="space-y-5 lg:grid lg:grid-cols-2 lg:gap-5 lg:space-y-0">
             {plan.fichas.map((ficha) => (

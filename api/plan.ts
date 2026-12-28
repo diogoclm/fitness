@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { sql } from './_db.js'
 import { lerSessao } from './_auth.js'
+import { garantirTabelas } from './_schema.js'
 import type { Plano } from '../src/types'
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -11,9 +12,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
+    await garantirTabelas()
+
     if (req.method === 'GET') {
       const rows = await sql`
-        select fichas, gerado_em, semanas from plans where user_id = ${userId}`
+        select fichas, gerado_em, semanas, revisao from plans where user_id = ${userId}`
       if (rows.length === 0) {
         res.status(200).json(null)
         return
@@ -22,6 +25,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         fichas: rows[0].fichas,
         geradoEm: new Date(rows[0].gerado_em).toISOString(),
         semanas: rows[0].semanas ?? 6,
+        revisao: rows[0].revisao ?? null,
       }
       res.status(200).json(plano)
       return
@@ -38,6 +42,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         insert into plans (user_id, fichas, gerado_em, semanas)
         values (${userId}, ${JSON.stringify(plano.fichas)}::jsonb, ${plano.geradoEm}, ${semanas})
         on conflict (user_id) do update set
+          -- O parecer continua (os alertas valem), marcado como anterior à edição.
+          revisao = case when plans.fichas = excluded.fichas then plans.revisao
+            else plans.revisao || '{"editado": true}'::jsonb end,
           fichas = excluded.fichas, gerado_em = excluded.gerado_em, semanas = excluded.semanas`
       res.status(200).json({ ok: true })
       return
