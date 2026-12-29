@@ -1,4 +1,4 @@
-import type { FontePlano, ResultadoGeracao, RevisaoPlano } from '../types'
+import type { FontePlano, PlanoNaoLiberado, RevisaoPlano } from '../types'
 
 const AVISO =
   'Análise feita por inteligência artificial. Não é uma consulta e não substitui avaliação médica.'
@@ -91,7 +91,7 @@ export function NaoLiberado({
   onFechar,
   onEditarPerfil,
 }: {
-  r: Extract<ResultadoGeracao, { liberado: false }>
+  r: PlanoNaoLiberado
   onFechar: () => void
   onEditarPerfil: () => void
 }) {

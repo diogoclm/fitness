@@ -3,6 +3,7 @@ import type { Plano, User } from '../src/types'
 import {
   montarFichas,
   revisarFichas,
+  triar,
   type ContextoTreino,
   type Rascunho,
 } from './_core.js'
@@ -11,7 +12,8 @@ import { lerSessao } from './_auth.js'
 import { garantirTabelas } from './_schema.js'
 
 // Cada agente usa uma requisição própria: juntos passariam dos 60 s do Hobby.
-//   POST { etapa: 'montar' }  -> { ok }  (rascunho fica no servidor)
+//   POST { etapa: 'montar' }  -> { liberado: true, fichas } (prévia; o rascunho fica no servidor)
+//                              | { liberado: false, resumo, alertas, fontes }
 //   POST { etapa: 'revisar' } -> { liberado: true, plano } (plano salvo)
 //                              | { liberado: false, resumo, alertas, fontes }
 export const config = { maxDuration: 60 }
@@ -33,16 +35,27 @@ async function contexto(userId: string): Promise<ContextoTreino> {
 
 async function montar(userId: string, user: User) {
   const [atual] = await sql`select fichas from plans where user_id = ${userId}`
-  const rascunho = await montarFichas(
+  const ctx = await contexto(userId)
+  const cancelar = new AbortController()
+  const montagem = montarFichas(
     userId,
     user,
-    await contexto(userId),
+    ctx,
     atual?.fichas as Plano['fichas'] | undefined,
+    cancelar.signal,
   )
+  montagem.catch(() => {}) // o erro é tratado no await abaixo, se chegar lá
+  const negado = await triar(userId, user, ctx)
+  if (negado) {
+    cancelar.abort()
+    await sql`delete from plan_drafts where user_id = ${userId}`
+    return negado
+  }
+  const rascunho = await montagem
   await sql`
     insert into plan_drafts (user_id, rascunho) values (${userId}, ${JSON.stringify(rascunho)}::jsonb)
     on conflict (user_id) do update set rascunho = excluded.rascunho, criado_em = now()`
-  return { ok: true }
+  return { liberado: true, fichas: rascunho.fichas }
 }
 
 async function revisar(userId: string, user: User) {

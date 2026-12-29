@@ -15,7 +15,8 @@ sincronizam entre dispositivos.
    Dois agentes de IA trabalham em sequência: o **técnico** monta as fichas (divisão, qual grupo começa,
    volume) com base em estudos publicados, e o **médico do esporte** confere cada exercício com a
    anamnese, troca o que oferece risco e pode pedir avaliação antes de treinar. Se houver sinal de
-   alerta sem avaliação (ex.: dor no peito), nenhum plano é criado. A tela mostra o motivo das escolhas,
+   alerta sem avaliação (ex.: dor no peito), nenhum plano é criado. As fichas aparecem assim que o técnico
+   termina, bloqueadas até a revisão acabar. A tela mostra o motivo das escolhas,
    as trocas e os estudos. É análise de IA e não substitui consulta médica.
 3. **Execução do treino** — exercício atual em destaque com foto do movimento (alterna posição inicial/final), navegação anterior/próximo, timer de intervalo (60s, com −15s/+15s, beep e vibração) e "Finalizar Treino".
 4. **Histórico** — calendário mensal com os dias treinados (e a estrela de cada semana; tocar num dia filtra a lista) + lista dos treinos concluídos (data, ficha, duração).
@@ -117,7 +118,7 @@ modelo, atualize os preços lá. Rota: `/api/auth/admin` (403 para quem não é 
 
 - React + Vite + TypeScript
 - Tailwind CSS v4
-- `@anthropic-ai/sdk` no servidor (modelo `claude-sonnet-4-6`)
+- `@anthropic-ai/sdk` no servidor (fichas: `claude-sonnet-5-6`; importação e fotos: `claude-sonnet-4-6`)
 - Funções serverless (Vercel) em `api/`
 - **Postgres** (Vercel Postgres / Neon) via `@neondatabase/serverless`
 - Auth caseiro: senha com **bcryptjs** + sessão **JWT** (`jose`) em cookie `httpOnly`

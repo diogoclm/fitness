@@ -54,9 +54,19 @@ export interface RevisaoPlano {
 }
 
 // A revisão pode não liberar o treino (ex.: dor no peito sem avaliação).
-export type ResultadoGeracao =
-  | { liberado: true; plano: Plano }
-  | { liberado: false; resumo: string; alertas: string[]; fontes: FontePlano[] }
+export interface PlanoNaoLiberado {
+  liberado: false
+  resumo: string
+  alertas: string[]
+  fontes: FontePlano[]
+}
+export type ResultadoGeracao = { liberado: true; plano: Plano } | PlanoNaoLiberado
+
+// Fichas do técnico antes da revisão: só para mostrar, ainda sem dicas.
+export type FichaPrevia = Omit<Ficha, 'exercicios'> & {
+  exercicios: (Omit<Exercicio, 'dica'> & { dica?: string })[]
+}
+export type ResultadoMontagem = { liberado: true; fichas: FichaPrevia[] } | PlanoNaoLiberado
 
 // Plano arquivado (histórico de planos anteriores).
 export interface PlanoArquivado extends Plano {

@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { AuthUser, Plano, ResultadoGeracao, Sessao, User } from '../types'
+import type { AuthUser, FichaPrevia, Plano, ResultadoGeracao, Sessao, User } from '../types'
 import * as api from '../lib/api'
 
 interface Ctx {
@@ -20,7 +20,7 @@ interface Ctx {
   logout: () => Promise<void>
   recarregarConta: () => Promise<void>
   salvarProfile: (p: User) => Promise<void>
-  gerarNovoPlano: (aoRevisar: () => void) => Promise<ResultadoGeracao>
+  gerarNovoPlano: (aoMontar: (fichas: FichaPrevia[]) => void) => Promise<ResultadoGeracao>
   salvarPlano: (p: Plano) => Promise<void>
   recarregarPlano: () => Promise<void>
   adicionarSessao: (s: Sessao) => Promise<void>
@@ -116,9 +116,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.saveProfile(p)
       setProfile(p)
     },
-    gerarNovoPlano: async (aoRevisar) => {
-      await api.montarPlano()
-      aoRevisar()
+    gerarNovoPlano: async (aoMontar) => {
+      const m = await api.montarPlano()
+      if (!m.liberado) return m
+      aoMontar(m.fichas)
       // O rascunho fica no servidor: se a revisão falhar, repete só ela.
       const r = await api.revisarPlano().catch(() => api.revisarPlano())
       if (r.liberado) setPlan(r.plano)

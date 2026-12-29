@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type {
   Ficha,
+  FichaPrevia,
   ImagensExercicios,
   Plano as PlanoType,
-  ResultadoGeracao,
+  PlanoNaoLiberado,
   Sessao,
 } from '../types'
 import { useAuth } from '../auth/AuthProvider'
@@ -46,21 +47,23 @@ export default function Plano() {
   const { plan, sessions, gerarNovoPlano } = useAuth()
   const desktop = useDesktop()
   const [lancando, setLancando] = useState(false)
-  const [etapa, setEtapa] = useState<'montar' | 'revisar' | null>(null)
-  const [negado, setNegado] = useState<Extract<ResultadoGeracao, { liberado: false }> | null>(null)
+  const [gerando, setGerando] = useState(false)
+  const [previa, setPrevia] = useState<FichaPrevia[] | null>(null)
+  const [negado, setNegado] = useState<PlanoNaoLiberado | null>(null)
   const [erro, setErro] = useState('')
   const imagens = useImagensExercicios(plan?.fichas)
 
   async function gerar() {
-    setEtapa('montar')
+    setGerando(true)
     setErro('')
     try {
-      const r = await gerarNovoPlano(() => setEtapa('revisar'))
+      const r = await gerarNovoPlano(setPrevia)
       setNegado(r.liberado ? null : r)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Erro ao gerar o plano.')
     } finally {
-      setEtapa(null)
+      setGerando(false)
+      setPrevia(null)
     }
   }
 
@@ -75,19 +78,29 @@ export default function Plano() {
     void gerar()
   }
 
-  if (etapa) {
+  if (previa) {
+    return (
+      <div className="mx-auto max-w-lg px-5 py-6 lg:max-w-6xl">
+        <h1 className="text-2xl font-extrabold">Seu novo plano</h1>
+        <p role="status" className="mb-5 mt-3 flex items-center gap-3 rounded-xl bg-card p-4 text-sm ring-1 ring-accent/40">
+          <span className="size-5 shrink-0 animate-spin rounded-full border-2 border-white/15 border-t-accent" />
+          Conferindo a segurança de cada exercício. Alguns ainda podem mudar.
+        </p>
+        <div className="space-y-5 lg:grid lg:grid-cols-3 lg:gap-5 lg:space-y-0">
+          {previa.map((f) => (
+            <FichaCard key={f.id} ficha={f} imagens={{}} />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (gerando) {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-6 text-center">
         <div className="size-12 animate-spin rounded-full border-4 border-white/15 border-t-accent" />
-        <ol className="space-y-1" aria-live="polite">
-          <li className={etapa === 'montar' ? 'text-white' : 'text-muted'}>
-            {etapa === 'montar' ? '1. Montando as fichas…' : '1. Fichas montadas ✓'}
-          </li>
-          <li className={etapa === 'revisar' ? 'text-white' : 'text-muted'}>
-            2. {etapa === 'revisar' ? 'Revisando a segurança…' : 'Revisão de segurança'}
-          </li>
-        </ol>
-        <p className="text-sm text-muted">Pode levar cerca de um minuto. Não feche esta tela.</p>
+        <p role="status">Montando suas fichas…</p>
+        <p className="text-sm text-muted">Elas aparecem aqui em instantes. Não feche esta tela.</p>
       </div>
     )
   }
@@ -264,10 +277,10 @@ function FichaCard({
   destaque = false,
   onIniciar,
 }: {
-  ficha: Ficha
+  ficha: FichaPrevia
   imagens: ImagensExercicios
   destaque?: boolean
-  onIniciar: () => void
+  onIniciar?: () => void // sem ele, a ficha ainda está em revisão
 }) {
   return (
     <section
@@ -307,9 +320,10 @@ function FichaCard({
 
       <button
         onClick={onIniciar}
-        className="min-h-12 w-full rounded-xl bg-accent font-bold text-bg active:scale-[0.99] lg:hover:brightness-105"
+        disabled={!onIniciar}
+        className="min-h-12 w-full rounded-xl bg-accent font-bold text-bg enabled:active:scale-[0.99] disabled:bg-white/10 disabled:text-muted lg:enabled:hover:brightness-105"
       >
-        Iniciar treino
+        {onIniciar ? 'Iniciar treino' : 'Em revisão…'}
       </button>
     </section>
   )

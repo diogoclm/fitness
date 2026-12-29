@@ -9,6 +9,7 @@ import type {
   MetaPeriodo,
   ImagensExercicios,
   ResultadoGeracao,
+  ResultadoMontagem,
   Plano,
   PlanoArquivado,
   Sessao,
@@ -164,7 +165,7 @@ export const getImagensExercicios = (nomes: string[]) =>
 // fichas e o médico do esporte revisa. O plano só é salvo depois da revisão.
 const etapaPlano = <T>(etapa: 'montar' | 'revisar') =>
   req<T>('/api/gerar-plano', { method: 'POST', body: JSON.stringify({ etapa }) })
-export const montarPlano = () => etapaPlano<{ ok: true }>('montar')
+export const montarPlano = () => etapaPlano<ResultadoMontagem>('montar')
 export const revisarPlano = () => etapaPlano<ResultadoGeracao>('revisar')
 
 // ---- Notícias (lidas durante o intervalo) ----
